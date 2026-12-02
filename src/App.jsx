@@ -117,6 +117,7 @@ export default function App() {
   const [visibleCount, setVisibleCount] = useState(100);
   const [copiedAvailable, setCopiedAvailable] = useState(false);
   const [copiedAccount, setCopiedAccount] = useState(false);
+  const [lastRegistration, setLastRegistration] = useState(null);
   const formSectionRef = useRef(null);
 
   // Admin state
@@ -339,6 +340,12 @@ export default function App() {
     }
 
     await fetchTickets();
+    setLastRegistration({
+      name: cleanName,
+      phone: phone.trim(),
+      numbers: [...parsed].sort((a, b) => a - b),
+      total: parsed.length * TICKET_PRICE,
+    });
     setName('');
     setPhone('');
     setTicketInput('');
@@ -663,6 +670,156 @@ export default function App() {
     const a = document.createElement('a');
     a.href = url;
     a.download = 'rifa-solidaria-boletos.png';
+    a.click();
+  };
+
+  const handleDownloadTicketsImage = (reg) => {
+    if (!reg) return;
+    const cols = 4;
+    const rowsCount = Math.ceil(reg.numbers.length / cols);
+    const W = 900;
+    const H = 640 + rowsCount * 84;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const roundRect = (x, y, w, h, r) => {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      ctx.closePath();
+    };
+
+    // Fondo crema cálido
+    ctx.fillStyle = '#fdf8f4';
+    ctx.fillRect(0, 0, W, H);
+
+    // Tarjeta principal
+    roundRect(32, 32, W - 64, H - 64, 24);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.strokeStyle = '#eadadd';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Header guinda
+    roundRect(32, 32, W - 64, 150, 24);
+    ctx.fillStyle = '#7a1329';
+    ctx.fill();
+    ctx.fillRect(32, 150, W - 64, 32);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fbcfe8';
+    ctx.font = 'bold 16px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText('COMPROBANTE DE BOLETOS · POR UNA NUEVA OPORTUNIDAD', W / 2, 74);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 42px Georgia, serif';
+    ctx.fillText('Rifa Solidaria', W / 2, 124);
+
+    ctx.fillStyle = '#fce7f3';
+    ctx.font = '600 18px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText('Sorteo: 28 de diciembre  ·  Valor por boleto: $3', W / 2, 158);
+
+    // Datos del participante
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#6b565c';
+    ctx.font = '600 16px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText('PARTICIPANTE', 70, 226);
+
+    ctx.fillStyle = '#23181b';
+    ctx.font = 'bold 28px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText(reg.name, 70, 260);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#6b565c';
+    ctx.font = '600 16px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText('TOTAL A PAGAR', W - 70, 226);
+
+    ctx.fillStyle = '#7a1329';
+    ctx.font = 'bold 30px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText(`$${reg.total}`, W - 70, 262);
+
+    // Línea divisoria
+    ctx.strokeStyle = '#eadadd';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(70, 286);
+    ctx.lineTo(W - 70, 286);
+    ctx.stroke();
+
+    // Título boletos
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#6b565c';
+    ctx.font = '600 16px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText(
+      `BOLETOS APARTADOS (${reg.numbers.length})`,
+      70,
+      320
+    );
+
+    // Cajas de boletos
+    const gridW = W - 140;
+    const gap = 14;
+    const boxW = (gridW - gap * (cols - 1)) / cols;
+    const boxH = 66;
+    const startY = 340;
+
+    reg.numbers.forEach((num, idx) => {
+      const col = idx % cols;
+      const row = Math.floor(idx / cols);
+      const x = 70 + col * (boxW + gap);
+      const y = startY + row * (boxH + gap);
+
+      roundRect(x, y, boxW, boxH, 12);
+      ctx.fillStyle = '#fdf4f6';
+      ctx.fill();
+      ctx.strokeStyle = '#7a1329';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#7a1329';
+      ctx.font = 'bold 28px "Plus Jakarta Sans", Arial, sans-serif';
+      ctx.fillText(`#${num}`, x + boxW / 2, y + boxH / 2 + 1);
+    });
+
+    // Caja datos de pago
+    const payY = startY + rowsCount * 84 + 14;
+    roundRect(70, payY, W - 140, 140, 14);
+    ctx.fillStyle = '#fdf8f4';
+    ctx.fill();
+    ctx.strokeStyle = '#eadadd';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#7a1329';
+    ctx.font = 'bold 16px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText('DATOS PARA TRANSFERENCIA', 92, payY + 32);
+
+    ctx.fillStyle = '#23181b';
+    ctx.font = '600 17px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText('Banco Pichincha · Cuenta de ahorros: 2205451992', 92, payY + 62);
+    ctx.fillText('Titular: Henry Iván Ipiales Martínez', 92, payY + 88);
+
+    ctx.fillStyle = '#6b565c';
+    ctx.font = '500 15px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText(`Contacto: ${CONTACT_NUMBERS.join(' · ')}`, 92, payY + 118);
+
+    // Pie
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#6b565c';
+    ctx.font = '600 16px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText('¡Gracias por tu solidaridad! Dios bendiga tu apoyo.', W / 2, H - 56);
+
+    const url = canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `boletos-rifa-${reg.numbers.join('-')}.png`;
     a.click();
   };
 
@@ -1297,6 +1454,81 @@ export default function App() {
           >
             Continuar
           </button>
+        </div>
+      )}
+
+      {/* Registration Confirmation + Download Tickets PNG Modal */}
+      {lastRegistration && (
+        <div className="modal-backdrop" onClick={() => setLastRegistration(null)}>
+          <div
+            className="modal-card"
+            style={{ textAlign: 'center', maxWidth: 420 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setLastRegistration(null)}
+                aria-label="Cerrar"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div
+              className="auth-icon"
+              style={{
+                margin: '0 auto 12px',
+                width: 52,
+                height: 52,
+                background: 'var(--success-soft)',
+                color: 'var(--success)',
+              }}
+            >
+              <CheckCircle2 size={26} />
+            </div>
+            <h3 className="panel-title" style={{ fontSize: '1.18rem', marginBottom: 6 }}>
+              ¡Registro confirmado!
+            </h3>
+            <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: 14 }}>
+              Gracias <strong>{lastRegistration.name}</strong>. Tus boletos quedaron apartados para el sorteo del{' '}
+              <strong>28 de diciembre</strong>.
+            </p>
+
+            <div className="chips" style={{ justifyContent: 'center', marginBottom: 14 }}>
+              {lastRegistration.numbers.map((n) => (
+                <span key={n} className="chip" style={{ cursor: 'default' }}>
+                  #{n}
+                </span>
+              ))}
+            </div>
+
+            <div className="summary-box" style={{ marginBottom: 16 }}>
+              <span>
+                {lastRegistration.numbers.length}{' '}
+                {lastRegistration.numbers.length === 1 ? 'boleto' : 'boletos'}
+              </span>
+              <strong>Total: ${lastRegistration.total}</strong>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => handleDownloadTicketsImage(lastRegistration)}
+              >
+                <Download size={16} /> Descargar boletos (PNG)
+              </button>
+              <button
+                type="button"
+                className="btn-ghost"
+                style={{ justifyContent: 'center', padding: '10px' }}
+                onClick={() => setLastRegistration(null)}
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
