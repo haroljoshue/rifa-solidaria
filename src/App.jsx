@@ -67,6 +67,8 @@ export default function App() {
   const [phone, setPhone] = useState('');
   const [ticketInput, setTicketInput] = useState('');
   const [feedback, setFeedback] = useState(null);
+  const [rangeFilter, setRangeFilter] = useState('all');
+  const formSectionRef = useRef(null);
 
   // Admin state
   const [isAdminAuth, setIsAdminAuth] = useState(() => {
@@ -185,6 +187,13 @@ export default function App() {
     () => Array.from({ length: TOTAL_TICKETS }, (_, i) => i + 1),
     []
   );
+
+  const visibleNumbers = useMemo(() => {
+    if (rangeFilter === '1-100') return allNumbers.slice(0, 100);
+    if (rangeFilter === '101-200') return allNumbers.slice(100, 200);
+    if (rangeFilter === '201-300') return allNumbers.slice(200, 300);
+    return allNumbers;
+  }, [allNumbers, rangeFilter]);
 
   const stats = useMemo(() => {
     const entries = Object.values(tickets);
@@ -464,8 +473,9 @@ export default function App() {
               type="button"
               className="prizes-trigger"
               onClick={() => setShowPrizesModal(true)}
+              title="Ver premios"
             >
-              <Gift size={15} /> Premios
+              <Gift size={15} /> <span>Premios</span>
             </button>
 
             <nav className="segmented" aria-label="Vistas">
@@ -498,7 +508,21 @@ export default function App() {
         {activeView === 'register' ? (
           /* VIEW 1: PARTICIPANT REGISTRATION + AVAILABLE NUMBERS */
           <div className="register-layout">
-            <div className="register-side">
+            <div className="register-side" ref={formSectionRef}>
+              <button
+                type="button"
+                className="flyer-compact"
+                onClick={() => setShowPrizesModal(true)}
+              >
+                <img src="/flyer.jpg" alt="Flyer Rifa Solidaria" />
+                <div>
+                  <div className="flyer-compact-title">Ver premios y detalles</div>
+                  <div className="flyer-compact-sub">
+                    8 premios · Boleto ${TICKET_PRICE} · Toca para ampliar
+                  </div>
+                </div>
+              </button>
+
               <section className="panel">
               <div className="panel-header">
                 <h1 className="panel-title">Registrar participación</h1>
@@ -629,8 +653,26 @@ export default function App() {
                 </div>
               </div>
 
+              <div className="range-pills">
+                {[
+                  { id: 'all', label: 'Todos (1–300)' },
+                  { id: '1-100', label: '1–100' },
+                  { id: '101-200', label: '101–200' },
+                  { id: '201-300', label: '201–300' },
+                ].map((r) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    className={`pill ${rangeFilter === r.id ? 'active' : ''}`}
+                    onClick={() => setRangeFilter(r.id)}
+                  >
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+
               <div className="ticket-grid">
-                {allNumbers.map((num) => {
+                {visibleNumbers.map((num) => {
                   const isTaken = Boolean(tickets[num]);
                   const isSelected = selectedNumbers.includes(num);
                   let cls = 'ticket-btn';
@@ -898,6 +940,29 @@ export default function App() {
           </div>
         )}
       </main>
+
+      {/* Mobile Sticky Selection Bar */}
+      {activeView === 'register' && selectedNumbers.length > 0 && (
+        <div className="mobile-sticky-bar">
+          <div className="mobile-sticky-info">
+            <strong>
+              {selectedNumbers.length}{' '}
+              {selectedNumbers.length === 1 ? 'boleto' : 'boletos'} · $
+              {selectedNumbers.length * TICKET_PRICE}
+            </strong>
+            <span>#{selectedNumbers.join(', #')}</span>
+          </div>
+          <button
+            type="button"
+            className="mobile-sticky-btn"
+            onClick={() => {
+              formSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
+            }}
+          >
+            Continuar
+          </button>
+        </div>
+      )}
 
       {/* Prizes Modal */}
       {showPrizesModal && (
