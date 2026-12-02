@@ -1,22 +1,22 @@
 :root {
-  --bg: #f1f5f9;
-  --surface: #ffffff;
-  --surface-subtle: #f8fafc;
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --text: #0f172a;
-  --text-muted: #64748b;
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  --accent-soft: #eff6ff;
-  --accent-border: #bfdbfe;
+  --bg: #f5f0e6;
+  --surface: #fffdf9;
+  --surface-subtle: #efe7da;
+  --border: #e4dac9;
+  --border-strong: #cfc1ab;
+  --text: #292018;
+  --text-muted: #766859;
+  --accent: #92400e;
+  --accent-hover: #78350f;
+  --accent-soft: #fef3c7;
+  --accent-border: #fcd34d;
   --success: #15803d;
   --success-soft: #f0fdf4;
   --success-border: #bbf7d0;
   --warning: #b45309;
   --warning-soft: #fffbeb;
   --warning-border: #fde68a;
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px rgba(15, 23, 42, 0.03);
+  --shadow-card: 0 1px 2px rgba(41, 32, 24, 0.05), 0 6px 20px rgba(41, 32, 24, 0.04);
   --radius-lg: 14px;
   --radius-md: 10px;
   --radius-sm: 8px;
@@ -44,15 +44,15 @@ input {
 /* Top Navigation & Hero Header */
 .topbar {
   background:
-    radial-gradient(circle at 85% 20%, rgba(37, 99, 235, 0.28), transparent 45%),
-    radial-gradient(circle at 15% 90%, rgba(56, 189, 248, 0.14), transparent 40%),
-    linear-gradient(135deg, #0b1120 0%, #0f172a 55%, #172554 100%);
+    radial-gradient(circle at 85% 20%, rgba(217, 119, 6, 0.24), transparent 45%),
+    radial-gradient(circle at 15% 90%, rgba(245, 158, 11, 0.14), transparent 40%),
+    linear-gradient(135deg, #231912 0%, #35251a 55%, #543722 100%);
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   color: #ffffff;
   position: sticky;
   top: 0;
   z-index: 30;
-  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.14);
+  box-shadow: 0 4px 20px rgba(35, 25, 18, 0.16);
 }
 
 .topbar-inner {
@@ -76,8 +76,8 @@ input {
   width: 42px;
   height: 42px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+  background: linear-gradient(135deg, #d97706 0%, #92400e 100%);
+  box-shadow: 0 4px 12px rgba(180, 83, 9, 0.4);
   color: #fff;
   display: flex;
   align-items: center;
@@ -93,7 +93,7 @@ input {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #93c5fd;
+  color: #fcd34d;
   margin-bottom: 2px;
 }
 
@@ -346,7 +346,7 @@ input {
 .input:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  box-shadow: 0 0 0 3px rgba(146, 64, 14, 0.14);
 }
 
 .hint {
