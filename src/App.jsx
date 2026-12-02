@@ -16,6 +16,9 @@ import {
   ArrowLeft,
   Phone,
   Check,
+  Landmark,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { supabase } from './supabaseClient';
 
@@ -92,7 +95,9 @@ export default function App() {
   const [ticketInput, setTicketInput] = useState('');
   const [feedback, setFeedback] = useState(null);
   const [rangeFilter, setRangeFilter] = useState('all');
+  const [visibleCount, setVisibleCount] = useState(100);
   const [copiedAvailable, setCopiedAvailable] = useState(false);
+  const [copiedAccount, setCopiedAccount] = useState(false);
   const formSectionRef = useRef(null);
 
   // Admin state
@@ -217,8 +222,8 @@ export default function App() {
     if (rangeFilter === '1-100') return allNumbers.slice(0, 100);
     if (rangeFilter === '101-200') return allNumbers.slice(100, 200);
     if (rangeFilter === '201-300') return allNumbers.slice(200, 300);
-    return allNumbers;
-  }, [allNumbers, rangeFilter]);
+    return allNumbers.slice(0, visibleCount);
+  }, [allNumbers, rangeFilter, visibleCount]);
 
   const stats = useMemo(() => {
     const entries = Object.values(tickets);
@@ -464,6 +469,16 @@ export default function App() {
     e.target.value = '';
   };
 
+  const handleCopyAccount = async () => {
+    try {
+      await navigator.clipboard.writeText('2205451992');
+      setCopiedAccount(true);
+      setTimeout(() => setCopiedAccount(false), 2500);
+    } catch {
+      alert('No se pudo copiar el número de cuenta.');
+    }
+  };
+
   const handleCopyAvailable = async () => {
     const freeNums = allNumbers.filter((n) => !tickets[n]);
     const text =
@@ -641,6 +656,43 @@ export default function App() {
               </form>
             </section>
 
+              <section className="payment-card" aria-label="Datos para pago">
+                <div className="payment-head">
+                  <div className="payment-title">
+                    <Landmark size={16} color="var(--accent)" /> Datos para transferencia
+                  </div>
+                  <button type="button" className="btn-ghost" onClick={handleCopyAccount}>
+                    {copiedAccount ? (
+                      <>
+                        <Check size={13} color="var(--success)" /> ¡Copiada!
+                      </>
+                    ) : (
+                      <>
+                        <Copy size={13} /> Copiar cuenta
+                      </>
+                    )}
+                  </button>
+                </div>
+                <div className="payment-rows">
+                  <div className="payment-row">
+                    <span>Banco</span>
+                    <strong>Banco Pichincha</strong>
+                  </div>
+                  <div className="payment-row">
+                    <span>Tipo</span>
+                    <strong>Cuenta de ahorros</strong>
+                  </div>
+                  <div className="payment-row">
+                    <span>Número</span>
+                    <strong>2205451992</strong>
+                  </div>
+                  <div className="payment-row">
+                    <span>Titular</span>
+                    <strong>Henry Iván Ipiales Martínez</strong>
+                  </div>
+                </div>
+              </section>
+
               <div
                 className="flyer-card"
                 onClick={() => setShowPrizesModal(true)}
@@ -738,6 +790,29 @@ export default function App() {
                   );
                 })}
               </div>
+
+              {rangeFilter === 'all' && (
+                <div className="show-more-wrap">
+                  {visibleCount < TOTAL_TICKETS && (
+                    <button
+                      type="button"
+                      className="btn-ghost"
+                      onClick={() => setVisibleCount((c) => Math.min(TOTAL_TICKETS, c + 100))}
+                    >
+                      <ChevronDown size={15} /> Mostrar más ({Math.min(100, TOTAL_TICKETS - visibleCount)} más)
+                    </button>
+                  )}
+                  {visibleCount > 100 && (
+                    <button
+                      type="button"
+                      className="btn-ghost"
+                      onClick={() => setVisibleCount(100)}
+                    >
+                      <ChevronUp size={15} /> Mostrar solo 100
+                    </button>
+                  )}
+                </div>
+              )}
             </section>
           </div>
         ) : !isAdminAuth ? (
