@@ -16,3 +16,18 @@ create policy "Eliminacion admin" on public.tickets for delete using (true);
 
 -- Opcional: habilitar Realtime para la tabla tickets
 alter publication supabase_realtime add table public.tickets;
+
+-- Tabla privada para donaciones (usada solo en Admin)
+create table if not exists public.donations (
+  id bigint generated always as identity primary key,
+  donor_name text not null,
+  amount numeric(10, 2) not null check (amount > 0),
+  note text default '',
+  created_at timestamptz not null default now()
+);
+
+alter table public.donations enable row level security;
+
+create policy "Lectura donaciones" on public.donations for select using (true);
+create policy "Insertar donaciones" on public.donations for insert with check (true);
+create policy "Eliminar donaciones" on public.donations for delete using (true);

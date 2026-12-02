@@ -21,6 +21,7 @@ import {
   ChevronUp,
   ImageDown,
   Calendar,
+  HandHeart,
 } from 'lucide-react';
 import { supabase } from './supabaseClient';
 
@@ -140,7 +141,31 @@ export default function App() {
     status: 'paid',
   });
 
+  // Private Donations state (Admin only)
+  const [donations, setDonations] = useState([]);
+  const [donorName, setDonorName] = useState('');
+  const [donationAmount, setDonationAmount] = useState('');
+  const [donationNote, setDonationNote] = useState('');
+  const [donationError, setDonationError] = useState('');
+  const [savingDonation, setSavingDonation] = useState(false);
+
   const fileInputRef = useRef(null);
+
+  const fetchDonations = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('donations')
+      .select('id, donor_name, amount, note, created_at')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      if (error.code === '42P01' || error.message?.includes('does not exist')) {
+        setDonationError('Falta crear la tabla "donations" en el SQL Editor de Supabase.');
+      }
+      return;
+    }
+    setDonations(data || []);
+    setDonationError('');
+  }, []);
 
   const fetchTickets = useCallback(async () => {
     const { data, error } = await supabase
@@ -208,6 +233,7 @@ export default function App() {
     }
 
     initLoad();
+    fetchDonations();
 
     const channel = supabase
       .channel('tickets-realtime')
@@ -224,7 +250,7 @@ export default function App() {
       active = false;
       supabase.removeChannel(channel);
     };
-  }, [fetchTickets]);
+  }, [fetchTickets, fetchDonations]);
 
   const showNotice = (type, text) => {
     setFeedback({ type, text });
@@ -264,6 +290,58 @@ export default function App() {
       toCollect: pending * TICKET_PRICE,
     };
   }, [tickets]);
+
+  const totalDonations = useMemo(
+    () => donations.reduce((acc, d) => acc + Number(d.amount || 0), 0),
+    [donations]
+  );
+
+  const handleAddDonation = async (e) => {
+    e.preventDefault();
+    const cleanName = donorName.trim();
+    const numAmount = Number(donationAmount);
+    if (!cleanName) {
+      setDonationError('Ingresa el nombre del donante.');
+      return;
+    }
+    if (!Number.isFinite(numAmount) || numAmount <= 0) {
+      setDonationError('Ingresa un monto válido mayor a 0.');
+      return;
+    }
+
+    setSavingDonation(true);
+    setDonationError('');
+    const { data, error } = await supabase
+      .from('donations')
+      .insert([{ donor_name: cleanName, amount: numAmount, note: donationNote.trim() }])
+      .select('id, donor_name, amount, note, created_at')
+      .single();
+    setSavingDonation(false);
+
+    if (error) {
+      setDonationError(
+        error.code === '42P01' || error.message?.includes('does not exist')
+          ? 'Falta crear la tabla "donations" en el SQL Editor de Supabase.'
+          : 'No se pudo guardar la donación.'
+      );
+      return;
+    }
+
+    setDonations((prev) => [data, ...prev]);
+    setDonorName('');
+    setDonationAmount('');
+    setDonationNote('');
+  };
+
+  const handleDeleteDonation = async (id, nameLabel) => {
+    if (!window.confirm(`¿Eliminar la donación de ${nameLabel}?`)) return;
+    const { error } = await supabase.from('donations').delete().eq('id', id);
+    if (!error) {
+      setDonations((prev) => prev.filter((d) => d.id !== id));
+    } else {
+      alert('No se pudo eliminar la donación.');
+    }
+  };
 
   const adminRows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -1329,6 +1407,16 @@ export default function App() {
                 </div>
                 <div className="stat-sub">Pendiente de pago</div>
               </div>
+              <div className="stat-box">
+                <div className="stat-label">Donaciones (Privado)</div>
+                <div className="stat-num" style={{ color: 'var(--accent)' }}>
+                  ${totalDonations}
+                </div>
+                <div className="stat-sub">
+                  {donations.length} {donations.length === 1 ? 'aporte' : 'aportes'} · Total: $
+                  {stats.collected + totalDonations}
+                </div>
+              </div>
             </section>
 
             <section className="panel">
@@ -1475,6 +1563,119 @@ export default function App() {
                                 <Trash2 size={15} />
                               </button>
                             </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+
+            {/* Private Donations Section (Admin only) */}
+            <section className="panel" style={{ marginTop: 20 }}>
+              <div className="panel-header">
+                <h2 className="panel-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <HandHeart size={18} color="var(--accent)" /> Registro de Donaciones (Solo Admin)
+                </h2>
+                <p className="panel-desc">
+                  Control privado de aportes voluntarios fuera de los boletos.
+                </p>
+              </div>
+
+              {donationError && (
+                <div className="notice error" style={{ marginBottom: 14 }}>
+                  {donationError}
+                </div>
+              )}
+
+              <form className="donation-form" onSubmit={handleAddDonation}>
+                <div>
+                  <label className="label" htmlFor="donor-name">
+                    Nombre del donante
+                  </label>
+                  <input
+                    id="donor-name"
+                    type="text"
+                    className="input"
+                    placeholder="Ej. Familia Pérez"
+                    value={donorName}
+                    onChange={(e) => setDonorName(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="label" htmlFor="donor-amount">
+                    Monto ($)
+                  </label>
+                  <input
+                    id="donor-amount"
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    className="input"
+                    placeholder="Ej. 20"
+                    value={donationAmount}
+                    onChange={(e) => setDonationAmount(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="label" htmlFor="donor-note">
+                    <span>Nota</span>
+                    <span className="label-opt">Opcional</span>
+                  </label>
+                  <input
+                    id="donor-note"
+                    type="text"
+                    className="input"
+                    placeholder="Ej. Transferencia Pichincha"
+                    value={donationNote}
+                    onChange={(e) => setDonationNote(e.target.value)}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="btn-primary"
+                  style={{ width: 'auto', padding: '11px 18px' }}
+                  disabled={savingDonation}
+                >
+                  {savingDonation ? 'Guardando...' : 'Agregar'}
+                </button>
+              </form>
+
+              {donations.length === 0 ? (
+                <p style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '20px 0' }}>
+                  Aún no hay donaciones registradas.
+                </p>
+              ) : (
+                <div className="table-wrap">
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th>Monto</th>
+                        <th>Donante</th>
+                        <th>Nota</th>
+                        <th style={{ textAlign: 'right' }}>Eliminar</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {donations.map((d) => (
+                        <tr key={d.id}>
+                          <td>
+                            <span className="ticket-tag" style={{ color: 'var(--success)' }}>
+                              ${Number(d.amount)}
+                            </span>
+                          </td>
+                          <td style={{ fontWeight: 600 }}>{d.donor_name}</td>
+                          <td style={{ color: 'var(--text-muted)' }}>{d.note || '—'}</td>
+                          <td style={{ textAlign: 'right' }}>
+                            <button
+                              type="button"
+                              className="icon-btn danger"
+                              title="Eliminar donación"
+                              onClick={() => handleDeleteDonation(d.id, d.donor_name)}
+                            >
+                              <Trash2 size={15} />
+                            </button>
                           </td>
                         </tr>
                       ))}
