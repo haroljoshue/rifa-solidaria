@@ -1121,20 +1121,15 @@ export default function App() {
                           <strong>{publicLookup.entry.name}</strong>
                         </div>
                         <span
-                          className={`badge ${
-                            publicLookup.entry.status === 'paid' ? 'paid' : 'pending'
-                          }`}
-                          style={{ cursor: 'default' }}
+                          className="badge"
+                          style={{
+                            cursor: 'default',
+                            background: 'var(--accent-soft)',
+                            color: 'var(--accent)',
+                            borderColor: 'var(--accent-border)',
+                          }}
                         >
-                          {publicLookup.entry.status === 'paid' ? (
-                            <>
-                              <CheckCircle2 size={13} /> Pagado
-                            </>
-                          ) : (
-                            <>
-                              <Clock size={13} /> Pendiente de pago
-                            </>
-                          )}
+                          Registrado
                         </span>
                       </div>
                     ) : (
@@ -1175,18 +1170,15 @@ export default function App() {
                           <strong>{item.name}</strong>
                         </div>
                         <span
-                          className={`badge ${item.status === 'paid' ? 'paid' : 'pending'}`}
-                          style={{ cursor: 'default' }}
+                          className="badge"
+                          style={{
+                            cursor: 'default',
+                            background: 'var(--accent-soft)',
+                            color: 'var(--accent)',
+                            borderColor: 'var(--accent-border)',
+                          }}
                         >
-                          {item.status === 'paid' ? (
-                            <>
-                              <CheckCircle2 size={13} /> Pagado
-                            </>
-                          ) : (
-                            <>
-                              <Clock size={13} /> Pendiente de pago
-                            </>
-                          )}
+                          Registrado
                         </span>
                       </div>
                     ))
