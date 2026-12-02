@@ -41,20 +41,24 @@ input {
   font-family: inherit;
 }
 
-/* Top Navigation */
+/* Top Navigation & Hero Header */
 .topbar {
-  background: #0f172a;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background:
+    radial-gradient(circle at 85% 20%, rgba(37, 99, 235, 0.28), transparent 45%),
+    radial-gradient(circle at 15% 90%, rgba(56, 189, 248, 0.14), transparent 40%),
+    linear-gradient(135deg, #0b1120 0%, #0f172a 55%, #172554 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   color: #ffffff;
   position: sticky;
   top: 0;
   z-index: 30;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.14);
 }
 
 .topbar-inner {
   max-width: 1140px;
   margin: 0 auto;
-  padding: 13px 20px;
+  padding: 16px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -65,14 +69,15 @@ input {
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 
 .brand-mark {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--accent);
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
   color: #fff;
   display: flex;
   align-items: center;
@@ -80,23 +85,55 @@ input {
   flex-shrink: 0;
 }
 
-.brand-title {
-  font-size: 1.05rem;
+.brand-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.68rem;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #93c5fd;
+  margin-bottom: 2px;
+}
+
+.brand-title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
   color: #ffffff;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 
 .brand-sub {
-  font-size: 0.78rem;
-  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.72);
+  margin-top: 2px;
 }
 
 .topbar-right {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
+}
+
+.header-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #e2e8f0;
+}
+
+.header-stat-pill strong {
+  color: #ffffff;
+  font-weight: 800;
 }
 
 .segmented {
@@ -897,14 +934,21 @@ input {
 
 @media (max-width: 600px) {
   .topbar-inner {
-    padding: 10px 14px;
+    padding: 12px 14px;
     gap: 10px;
   }
+  .brand-mark {
+    width: 38px;
+    height: 38px;
+  }
   .brand-title {
-    font-size: 0.98rem;
+    font-size: 1.08rem;
   }
   .brand-sub {
-    font-size: 0.72rem;
+    font-size: 0.74rem;
+  }
+  .header-stat-pill {
+    display: none;
   }
   .prizes-trigger span {
     display: none;

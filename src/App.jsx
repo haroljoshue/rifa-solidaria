@@ -485,20 +485,28 @@ export default function App() {
 
   return (
     <div>
-      {/* Minimalist Top Bar */}
+      {/* Header */}
       <header className="topbar">
         <div className="topbar-inner">
           <div className="brand">
             <div className="brand-mark">
-              <Heart size={18} fill="currentColor" />
+              <Heart size={20} fill="currentColor" />
             </div>
             <div>
+              <div className="brand-eyebrow">Por una nueva oportunidad</div>
               <div className="brand-title">Rifa Solidaria</div>
-              <div className="brand-sub">Por una nueva oportunidad · Boleto ${TICKET_PRICE}</div>
+              <div className="brand-sub">Boleto ${TICKET_PRICE} · 300 números</div>
             </div>
           </div>
 
           <div className="topbar-right">
+            <div className="header-stat-pill">
+              <span>Disponibles:</span>
+              <strong>
+                {stats.free}/{TOTAL_TICKETS}
+              </strong>
+            </div>
+
             <button
               type="button"
               className="prizes-trigger"
