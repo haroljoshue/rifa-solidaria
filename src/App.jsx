@@ -15,6 +15,8 @@ import {
   LogOut,
   RefreshCw,
   ArrowLeft,
+  Phone,
+  Check,
 } from 'lucide-react';
 import { supabase } from './supabaseClient';
 
@@ -22,6 +24,7 @@ const TOTAL_TICKETS = 300;
 const TICKET_PRICE = 3;
 const ADMIN_PIN = '2005';
 const ADMIN_SESSION_KEY = 'rifa_solidaria_admin_auth';
+const CONTACT_NUMBERS = ['098 100 3367', '098 943 3362', '098 170 4533'];
 
 const PRIZES = [
   '3 órdenes de consumo ($50, $25 y $25) en Lowri Co.',
@@ -90,6 +93,7 @@ export default function App() {
   const [ticketInput, setTicketInput] = useState('');
   const [feedback, setFeedback] = useState(null);
   const [rangeFilter, setRangeFilter] = useState('all');
+  const [copiedAvailable, setCopiedAvailable] = useState(false);
   const formSectionRef = useRef(null);
 
   // Admin state
@@ -464,12 +468,16 @@ export default function App() {
   const handleCopyAvailable = async () => {
     const freeNums = allNumbers.filter((n) => !tickets[n]);
     const text =
-      `Rifa Solidaria — Por una nueva oportunidad ($${TICKET_PRICE})\n` +
-      `Boletos disponibles (${freeNums.length}/${TOTAL_TICKETS}):\n` +
-      freeNums.join(', ');
+      `❤️ *Rifa Solidaria — Por una nueva oportunidad*\n` +
+      `🎟️ Valor del boleto: $${TICKET_PRICE}\n` +
+      `📋 Números disponibles (${freeNums.length}/${TOTAL_TICKETS}):\n` +
+      `${freeNums.join(', ')}\n\n` +
+      `📞 Contacto / Pagos:\n` +
+      CONTACT_NUMBERS.map((c) => `• ${c}`).join('\n');
     try {
       await navigator.clipboard.writeText(text);
-      alert('Lista de boletos disponibles copiada.');
+      setCopiedAvailable(true);
+      setTimeout(() => setCopiedAvailable(false), 2500);
     } catch {
       alert('No se pudo copiar al portapapeles.');
     }
@@ -655,17 +663,35 @@ export default function App() {
                     Toca uno o varios números blancos para seleccionarlos.
                   </p>
                 </div>
-                <div className="legend">
-                  <span className="legend-item">
-                    <span className="dot free" /> Disponible ({stats.free})
-                  </span>
-                  <span className="legend-item">
-                    <span className="dot selected" /> Elegido
-                  </span>
-                  <span className="legend-item">
-                    <span className="dot taken" /> Ocupado
-                  </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    onClick={handleCopyAvailable}
+                  >
+                    {copiedAvailable ? (
+                      <>
+                        <Check size={14} color="var(--success)" /> ¡Copiado!
+                      </>
+                    ) : (
+                      <>
+                        <Copy size={14} /> Copiar disponibles
+                      </>
+                    )}
+                  </button>
                 </div>
+              </div>
+
+              <div className="legend" style={{ marginBottom: 12 }}>
+                <span className="legend-item">
+                  <span className="dot free" /> Disponible ({stats.free})
+                </span>
+                <span className="legend-item">
+                  <span className="dot selected" /> Elegido
+                </span>
+                <span className="legend-item">
+                  <span className="dot taken" /> Ocupado
+                </span>
               </div>
 
               <div className="range-pills">
@@ -954,6 +980,21 @@ export default function App() {
             </section>
           </div>
         )}
+
+        <footer className="contact-footer">
+          <span>¿Dudas o comprobantes de pago? Contáctanos:</span>
+          <div className="contact-list">
+            {CONTACT_NUMBERS.map((num) => (
+              <a
+                key={num}
+                href={`tel:${num.replace(/\s+/g, '')}`}
+                className="contact-link"
+              >
+                <Phone size={13} /> {num}
+              </a>
+            ))}
+          </div>
+        </footer>
       </main>
 
       {/* Mobile Sticky Selection Bar */}
