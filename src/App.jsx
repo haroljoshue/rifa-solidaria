@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   Heart,
   Search,
@@ -15,11 +15,12 @@ import {
   Edit3,
   Lock,
   LogOut,
+  RefreshCw,
 } from 'lucide-react';
+import { supabase } from './supabaseClient';
 
 const TOTAL_TICKETS = 300;
 const TICKET_PRICE = 3;
-const STORAGE_KEY = 'rifa_solidaria_boletos_v1';
 const ADMIN_PIN = '2005';
 const ADMIN_SESSION_KEY = 'rifa_solidaria_admin_auth';
 
@@ -52,14 +53,10 @@ function parseTicketInput(input) {
 }
 
 export default function App() {
-  const [tickets, setTickets] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved) : {};
-    } catch {
-      return {};
-    }
-  });
+  const [tickets, setTickets] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [dbError, setDbError] = useState('');
 
   // Two clean views: 'register' | 'admin'
   const [activeView, setActiveView] = useState('register');
@@ -88,19 +85,95 @@ export default function App() {
 
   const fileInputRef = useRef(null);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
-    } catch {
-      // Ignorar si localStorage no está disponible
+  const fetchTickets = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('tickets')
+      .select('ticket_number, name, phone, status, created_at')
+      .order('ticket_number', { ascending: true });
+
+    if (error) {
+      setDbError(
+        error.code === '42P01' || error.message?.includes('does not exist')
+          ? 'Falta crear la tabla "tickets" en el SQL Editor de Supabase.'
+          : 'No se pudo conectar con la base de datos.'
+      );
+      setLoading(false);
+      return;
     }
-  }, [tickets]);
+
+    const mapped = {};
+    for (const row of data || []) {
+      mapped[row.ticket_number] = {
+        name: row.name,
+        phone: row.phone || '',
+        status: row.status,
+        createdAt: row.created_at,
+      };
+    }
+    setTickets(mapped);
+    setDbError('');
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    async function initLoad() {
+      const { data, error } = await supabase
+        .from('tickets')
+        .select('ticket_number, name, phone, status, created_at')
+        .order('ticket_number', { ascending: true });
+
+      if (!active) return;
+
+      if (error) {
+        setDbError(
+          error.code === '42P01' || error.message?.includes('does not exist')
+            ? 'Falta crear la tabla "tickets" en el SQL Editor de Supabase.'
+            : 'No se pudo conectar con la base de datos.'
+        );
+        setLoading(false);
+        return;
+      }
+
+      const mapped = {};
+      for (const row of data || []) {
+        mapped[row.ticket_number] = {
+          name: row.name,
+          phone: row.phone || '',
+          status: row.status,
+          createdAt: row.created_at,
+        };
+      }
+      setTickets(mapped);
+      setDbError('');
+      setLoading(false);
+    }
+
+    initLoad();
+
+    const channel = supabase
+      .channel('tickets-realtime')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'tickets' },
+        () => {
+          fetchTickets();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      active = false;
+      supabase.removeChannel(channel);
+    };
+  }, [fetchTickets]);
 
   const showNotice = (type, text) => {
     setFeedback({ type, text });
     setTimeout(() => {
       setFeedback((prev) => (prev?.text === text ? null : prev));
-    }, 4500);
+    }, 5000);
   };
 
   const selectedNumbers = useMemo(() => {
@@ -146,7 +219,7 @@ export default function App() {
   }, [tickets, adminFilter, search]);
 
   const handleToggleSelectNumber = (num) => {
-    if (tickets[num]) return; // ocupado
+    if (tickets[num]) return;
     const current = new Set(selectedNumbers);
     if (current.has(num)) current.delete(num);
     else current.add(num);
@@ -154,7 +227,7 @@ export default function App() {
     setTicketInput(sorted.join(', '));
   };
 
-  const handleRegister = (e) => {
+  const handleRegister = async (e) => {
     e.preventDefault();
     const cleanName = name.trim();
     if (!cleanName) {
@@ -178,18 +251,28 @@ export default function App() {
       return;
     }
 
-    const now = new Date().toISOString();
-    const next = { ...tickets };
-    for (const n of parsed) {
-      next[n] = {
-        name: cleanName,
-        phone: phone.trim(),
-        status: 'pending',
-        createdAt: now,
-      };
+    setSubmitting(true);
+    const rows = parsed.map((n) => ({
+      ticket_number: n,
+      name: cleanName,
+      phone: phone.trim(),
+      status: 'pending',
+    }));
+
+    const { error } = await supabase.from('tickets').insert(rows);
+    setSubmitting(false);
+
+    if (error) {
+      if (error.code === '23505') {
+        showNotice('error', 'Uno de los boletos elegidos acaba de ser ocupado por otra persona. Actualizando lista...');
+        fetchTickets();
+      } else {
+        showNotice('error', 'No se pudo guardar el registro. Verifica tu conexión o la tabla en Supabase.');
+      }
+      return;
     }
 
-    setTickets(next);
+    await fetchTickets();
     setName('');
     setPhone('');
     setTicketInput('');
@@ -201,28 +284,44 @@ export default function App() {
     );
   };
 
-  const handleTogglePaid = (num) => {
-    setTickets((prev) => {
-      const current = prev[num];
-      if (!current) return prev;
-      return {
-        ...prev,
-        [num]: {
-          ...current,
-          status: current.status === 'paid' ? 'pending' : 'paid',
-        },
-      };
-    });
+  const handleTogglePaid = async (num) => {
+    const current = tickets[num];
+    if (!current) return;
+    const nextStatus = current.status === 'paid' ? 'pending' : 'paid';
+
+    setTickets((prev) => ({
+      ...prev,
+      [num]: { ...current, status: nextStatus },
+    }));
+
+    const { error } = await supabase
+      .from('tickets')
+      .update({ status: nextStatus })
+      .eq('ticket_number', num);
+
+    if (error) {
+      fetchTickets();
+    }
   };
 
-  const handleReleaseTicket = (num) => {
+  const handleReleaseTicket = async (num) => {
     const owner = tickets[num]?.name || '';
     if (!window.confirm(`¿Liberar el boleto #${num} de ${owner}?`)) return;
-    setTickets((prev) => {
-      const next = { ...prev };
-      delete next[num];
-      return next;
-    });
+
+    const { error } = await supabase
+      .from('tickets')
+      .delete()
+      .eq('ticket_number', num);
+
+    if (!error) {
+      setTickets((prev) => {
+        const next = { ...prev };
+        delete next[num];
+        return next;
+      });
+    } else {
+      alert('No se pudo liberar el boleto.');
+    }
   };
 
   const openEditModal = (item) => {
@@ -234,11 +333,25 @@ export default function App() {
     });
   };
 
-  const handleSaveEdit = (e) => {
+  const handleSaveEdit = async (e) => {
     e.preventDefault();
     if (!editingTicket) return;
     const cleanName = editForm.name.trim();
     if (!cleanName) return;
+
+    const { error } = await supabase
+      .from('tickets')
+      .update({
+        name: cleanName,
+        phone: editForm.phone.trim(),
+        status: editForm.status,
+      })
+      .eq('ticket_number', editingTicket);
+
+    if (error) {
+      alert('No se pudieron guardar los cambios.');
+      return;
+    }
 
     setTickets((prev) => ({
       ...prev,
@@ -290,15 +403,27 @@ export default function App() {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = (ev) => {
+    reader.onload = async (ev) => {
       try {
         const parsed = JSON.parse(ev.target.result);
         if (typeof parsed !== 'object' || Array.isArray(parsed) || parsed === null) {
           throw new Error('Formato inválido');
         }
-        setTickets(parsed);
+        const rows = Object.entries(parsed).map(([num, data]) => ({
+          ticket_number: Number(num),
+          name: data.name,
+          phone: data.phone || '',
+          status: data.status === 'paid' ? 'paid' : 'pending',
+        }));
+        if (rows.length > 0) {
+          const { error } = await supabase
+            .from('tickets')
+            .upsert(rows, { onConflict: 'ticket_number' });
+          if (error) throw error;
+          await fetchTickets();
+        }
       } catch {
-        alert('El archivo no es un respaldo JSON válido.');
+        alert('No se pudo importar el respaldo JSON.');
       }
     };
     reader.readAsText(file);
@@ -364,6 +489,12 @@ export default function App() {
       </header>
 
       <main className="container">
+        {dbError && (
+          <div className="notice error" style={{ marginBottom: 20 }}>
+            {dbError}
+          </div>
+        )}
+
         {activeView === 'register' ? (
           /* VIEW 1: PARTICIPANT REGISTRATION + AVAILABLE NUMBERS */
           <div className="register-layout">
@@ -412,7 +543,9 @@ export default function App() {
                 <div className="field">
                   <label className="label" htmlFor="reg-tickets">
                     <span>Boletos elegidos</span>
-                    <span className="label-opt">{stats.free} disponibles</span>
+                    <span className="label-opt">
+                      {loading ? 'Cargando...' : `${stats.free} disponibles`}
+                    </span>
                   </label>
                   <input
                     id="reg-tickets"
@@ -450,8 +583,8 @@ export default function App() {
                   </div>
                 )}
 
-                <button type="submit" className="btn-primary">
-                  Confirmar registro
+                <button type="submit" className="btn-primary" disabled={submitting}>
+                  {submitting ? 'Guardando...' : 'Confirmar registro'}
                 </button>
               </form>
             </section>
@@ -624,6 +757,9 @@ export default function App() {
                 </div>
 
                 <div className="admin-actions">
+                  <button type="button" className="btn-ghost" onClick={fetchTickets} title="Actualizar">
+                    <RefreshCw size={14} />
+                  </button>
                   <button type="button" className="btn-ghost" onClick={handleCopyAvailable}>
                     <Copy size={14} /> Copiar libres
                   </button>
@@ -665,7 +801,11 @@ export default function App() {
                 </div>
               </div>
 
-              {adminRows.length === 0 ? (
+              {loading ? (
+                <p style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '36px 0' }}>
+                  Cargando participantes...
+                </p>
+              ) : adminRows.length === 0 ? (
                 <p style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '36px 0' }}>
                   No hay participantes registrados con este filtro.
                 </p>
