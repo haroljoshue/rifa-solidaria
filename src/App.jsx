@@ -116,6 +116,7 @@ export default function App() {
   const [feedback, setFeedback] = useState(null);
   const [rangeFilter, setRangeFilter] = useState('all');
   const [visibleCount, setVisibleCount] = useState(100);
+  const [publicQuery, setPublicQuery] = useState('');
   const [copiedAvailable, setCopiedAvailable] = useState(false);
   const [copiedAccount, setCopiedAccount] = useState(false);
   const [lastRegistration, setLastRegistration] = useState(null);
@@ -342,6 +343,30 @@ export default function App() {
       alert('No se pudo eliminar la donación.');
     }
   };
+
+  const publicLookup = useMemo(() => {
+    const q = publicQuery.trim();
+    if (!q) return null;
+    const asNum = Number(q);
+    if (/^\d+$/.test(q) && asNum >= 1 && asNum <= TOTAL_TICKETS) {
+      const entry = tickets[asNum];
+      return {
+        type: 'number',
+        num: asNum,
+        entry: entry || null,
+      };
+    }
+    const lower = q.toLowerCase();
+    const matches = Object.entries(tickets)
+      .map(([num, data]) => ({ num: Number(num), ...data }))
+      .filter((item) => item.name.toLowerCase().includes(lower))
+      .sort((a, b) => a.num - b.num)
+      .slice(0, 12);
+    return {
+      type: 'name',
+      matches,
+    };
+  }, [publicQuery, tickets]);
 
   const adminRows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -1057,7 +1082,120 @@ export default function App() {
 
         {activeView === 'register' ? (
           /* VIEW 1: PARTICIPANT REGISTRATION + AVAILABLE NUMBERS */
-          <div className="register-layout">
+          <div>
+            <section className="lookup-card" aria-label="Consultar boleto">
+              <div className="lookup-row">
+                <span className="lookup-label">
+                  <Search size={16} color="var(--accent)" /> Consultar boleto
+                </span>
+                <div className="lookup-input-wrap">
+                  <Search size={15} className="lookup-icon" />
+                  <input
+                    type="text"
+                    placeholder="Busca por número (1–300) o tu nombre..."
+                    value={publicQuery}
+                    onChange={(e) => setPublicQuery(e.target.value)}
+                  />
+                  {publicQuery && (
+                    <button
+                      type="button"
+                      className="lookup-clear"
+                      onClick={() => setPublicQuery('')}
+                      aria-label="Limpiar búsqueda"
+                    >
+                      <X size={15} />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {publicLookup && (
+                <div className="lookup-results">
+                  {publicLookup.type === 'number' ? (
+                    publicLookup.entry ? (
+                      <div className="lookup-item">
+                        <div>
+                          <span className="ticket-tag" style={{ marginRight: 8 }}>
+                            #{publicLookup.num}
+                          </span>
+                          <strong>{publicLookup.entry.name}</strong>
+                        </div>
+                        <span
+                          className={`badge ${
+                            publicLookup.entry.status === 'paid' ? 'paid' : 'pending'
+                          }`}
+                          style={{ cursor: 'default' }}
+                        >
+                          {publicLookup.entry.status === 'paid' ? (
+                            <>
+                              <CheckCircle2 size={13} /> Pagado
+                            </>
+                          ) : (
+                            <>
+                              <Clock size={13} /> Pendiente de pago
+                            </>
+                          )}
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="lookup-item">
+                        <div>
+                          <span className="ticket-tag" style={{ marginRight: 8 }}>
+                            #{publicLookup.num}
+                          </span>
+                          <span style={{ color: 'var(--success)', fontWeight: 600 }}>
+                            Disponible (${TICKET_PRICE})
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn-ghost"
+                          onClick={() => {
+                            if (!selectedNumbers.includes(publicLookup.num)) {
+                              handleToggleSelectNumber(publicLookup.num);
+                            }
+                            setPublicQuery('');
+                          }}
+                        >
+                          Elegir #{publicLookup.num}
+                        </button>
+                      </div>
+                    )
+                  ) : publicLookup.matches.length === 0 ? (
+                    <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+                      No se encontraron boletos registrados con ese nombre.
+                    </div>
+                  ) : (
+                    publicLookup.matches.map((item) => (
+                      <div key={item.num} className="lookup-item">
+                        <div>
+                          <span className="ticket-tag" style={{ marginRight: 8 }}>
+                            #{item.num}
+                          </span>
+                          <strong>{item.name}</strong>
+                        </div>
+                        <span
+                          className={`badge ${item.status === 'paid' ? 'paid' : 'pending'}`}
+                          style={{ cursor: 'default' }}
+                        >
+                          {item.status === 'paid' ? (
+                            <>
+                              <CheckCircle2 size={13} /> Pagado
+                            </>
+                          ) : (
+                            <>
+                              <Clock size={13} /> Pendiente de pago
+                            </>
+                          )}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </section>
+
+            <div className="register-layout">
             <div className="register-side" ref={formSectionRef}>
               <button
                 type="button"
@@ -1322,6 +1460,7 @@ export default function App() {
                 </div>
               )}
             </section>
+          </div>
           </div>
         ) : !isAdminAuth ? (
           /* ADMIN AUTH SCREEN */
