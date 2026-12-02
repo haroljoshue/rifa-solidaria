@@ -160,6 +160,41 @@ input {
   align-items: start;
 }
 
+.register-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.flyer-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.flyer-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.flyer-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.flyer-caption {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  text-align: center;
+  margin-top: 8px;
+}
+
 .panel {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -720,7 +755,42 @@ input {
   .container {
     padding: 16px 14px 40px;
   }
-  .panel {
+  .register-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.flyer-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.flyer-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.flyer-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.flyer-caption {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  text-align: center;
+  margin-top: 8px;
+}
+
+.panel {
     padding: 18px 16px;
   }
   .ticket-grid {

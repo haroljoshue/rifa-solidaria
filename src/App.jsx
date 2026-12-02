@@ -498,7 +498,8 @@ export default function App() {
         {activeView === 'register' ? (
           /* VIEW 1: PARTICIPANT REGISTRATION + AVAILABLE NUMBERS */
           <div className="register-layout">
-            <section className="panel">
+            <div className="register-side">
+              <section className="panel">
               <div className="panel-header">
                 <h1 className="panel-title">Registrar participación</h1>
                 <p className="panel-desc">
@@ -588,6 +589,24 @@ export default function App() {
                 </button>
               </form>
             </section>
+
+              <div
+                className="flyer-card"
+                onClick={() => setShowPrizesModal(true)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') setShowPrizesModal(true);
+                }}
+              >
+                <img
+                  src="/flyer.jpg"
+                  alt="Rifa Solidaria - Por una nueva oportunidad"
+                  className="flyer-img"
+                />
+                <div className="flyer-caption">Toca la imagen para ver los premios en grande</div>
+              </div>
+            </div>
 
             <section className="panel">
               <div className="grid-toolbar">
@@ -883,7 +902,11 @@ export default function App() {
       {/* Prizes Modal */}
       {showPrizesModal && (
         <div className="modal-backdrop" onClick={() => setShowPrizesModal(false)}>
-          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="modal-card"
+            style={{ maxWidth: 480, maxHeight: '90vh', overflowY: 'auto' }}
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="modal-head">
               <h3 className="panel-title">Premios de la Rifa</h3>
               <button
@@ -894,6 +917,12 @@ export default function App() {
                 <X size={16} />
               </button>
             </div>
+            <img
+              src="/flyer.jpg"
+              alt="Flyer Rifa Solidaria"
+              className="flyer-img"
+              style={{ marginBottom: 14 }}
+            />
             <ul className="prizes-list">
               {PRIZES.map((prize, i) => (
                 <li key={i}>{prize}</li>
