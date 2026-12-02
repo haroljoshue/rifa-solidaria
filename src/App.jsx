@@ -20,6 +20,7 @@ import {
   ChevronDown,
   ChevronUp,
   ImageDown,
+  Calendar,
 } from 'lucide-react';
 import { supabase } from './supabaseClient';
 
@@ -27,6 +28,7 @@ const TOTAL_TICKETS = 300;
 const TICKET_PRICE = 3;
 const ADMIN_PIN = '2005';
 const ADMIN_SESSION_KEY = 'rifa_solidaria_admin_auth';
+const NOTICE_SESSION_KEY = 'rifa_solidaria_date_notice';
 const CONTACT_NUMBERS = ['098 100 3367', '098 943 3362', '098 170 4533'];
 
 const PRIZES = [
@@ -89,6 +91,22 @@ export default function App() {
     setActiveView('register');
   };
   const [showPrizesModal, setShowPrizesModal] = useState(false);
+  const [showDateNotice, setShowDateNotice] = useState(() => {
+    try {
+      return sessionStorage.getItem(NOTICE_SESSION_KEY) !== '1';
+    } catch {
+      return true;
+    }
+  });
+
+  const dismissDateNotice = () => {
+    setShowDateNotice(false);
+    try {
+      sessionStorage.setItem(NOTICE_SESSION_KEY, '1');
+    } catch {
+      // ignorar
+    }
+  };
 
   // Registration form state
   const [name, setName] = useState('');
@@ -1279,6 +1297,53 @@ export default function App() {
           >
             Continuar
           </button>
+        </div>
+      )}
+
+      {/* Date Notice Modal */}
+      {activeView === 'register' && showDateNotice && (
+        <div className="modal-backdrop" onClick={dismissDateNotice}>
+          <div
+            className="modal-card"
+            style={{ textAlign: 'center', maxWidth: 400 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={dismissDateNotice}
+                aria-label="Cerrar"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div
+              className="auth-icon"
+              style={{ margin: '0 auto 14px', width: 52, height: 52 }}
+            >
+              <Calendar size={24} />
+            </div>
+            <h3 className="panel-title" style={{ fontSize: '1.2rem', marginBottom: 8 }}>
+              ¡Sorteo: 28 de diciembre!
+            </h3>
+            <p
+              style={{
+                fontSize: '0.9rem',
+                color: 'var(--text-muted)',
+                marginBottom: 18,
+                lineHeight: 1.55,
+              }}
+            >
+              La rifa solidaria se realizará el{' '}
+              <strong style={{ color: 'var(--accent)' }}>28 de diciembre</strong>.
+              <br />
+              Gracias por sumarte y apoyar a nuestra familia.
+            </p>
+            <button type="button" className="btn-primary" onClick={dismissDateNotice}>
+              Entendido, elegir boletos
+            </button>
+          </div>
         </div>
       )}
 
