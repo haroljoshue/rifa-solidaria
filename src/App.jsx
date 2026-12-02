@@ -19,6 +19,7 @@ import {
   Landmark,
   ChevronDown,
   ChevronUp,
+  ImageDown,
 } from 'lucide-react';
 import { supabase } from './supabaseClient';
 
@@ -502,6 +503,148 @@ export default function App() {
     }
   };
 
+  const handleDownloadTableImage = () => {
+    const W = 1080;
+    const H = 1320;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    // Fondo crema cálido
+    ctx.fillStyle = '#fdf8f4';
+    ctx.fillRect(0, 0, W, H);
+
+    // Header guinda redondeado
+    const drawRoundRect = (x, y, w, h, r) => {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      ctx.closePath();
+    };
+
+    drawRoundRect(36, 28, W - 72, 132, 24);
+    ctx.fillStyle = '#7a1329';
+    ctx.fill();
+
+    ctx.fillStyle = '#fbcfe8';
+    ctx.font = 'bold 18px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('JUNTOS PODEMOS HACER LA DIFERENCIA', W / 2, 64);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 46px Georgia, serif';
+    ctx.fillText('Rifa Solidaria', W / 2, 112);
+
+    ctx.fillStyle = '#fce7f3';
+    ctx.font = '600 20px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText(
+      `Por una nueva oportunidad  ·  Boleto $${TICKET_PRICE}  ·  Disponibles: ${stats.free}/${TOTAL_TICKETS}`,
+      W / 2,
+      144
+    );
+
+    // Leyenda
+    ctx.textAlign = 'left';
+    ctx.font = '600 20px "Plus Jakarta Sans", Arial, sans-serif';
+
+    // Disponible
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#9b1c31';
+    ctx.lineWidth = 2;
+    drawRoundRect(340, 178, 24, 24, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#23181b';
+    ctx.fillText('Disponible', 374, 197);
+
+    // Ocupado
+    ctx.fillStyle = '#7a1329';
+    drawRoundRect(560, 178, 24, 24, 5);
+    ctx.fill();
+    ctx.fillStyle = '#23181b';
+    ctx.fillText('Ocupado / Vendido', 594, 197);
+
+    // Cuadrícula 10 x 30 (1 al 300)
+    const startX = 40;
+    const startY = 220;
+    const gridW = W - 80;
+    const cols = 10;
+    const rows = 30;
+    const cellW = gridW / cols;
+    const cellH = 32;
+
+    // Borde exterior de la tabla
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(startX, startY, gridW, rows * cellH);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    for (let i = 0; i < TOTAL_TICKETS; i++) {
+      const num = i + 1;
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      const x = startX + col * cellW;
+      const y = startY + row * cellH;
+      const isTaken = Boolean(tickets[num]);
+
+      if (isTaken) {
+        ctx.fillStyle = '#7a1329';
+        ctx.fillRect(x, y, cellW, cellH);
+      } else {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(x, y, cellW, cellH);
+      }
+
+      ctx.strokeStyle = '#b95c6f';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x, y, cellW, cellH);
+
+      ctx.font = 'bold 19px "Plus Jakarta Sans", Arial, sans-serif';
+      if (isTaken) {
+        ctx.fillStyle = 'rgba(255,255,255,0.88)';
+        ctx.fillText(String(num), x + cellW / 2, y + cellH / 2 + 1);
+        // Línea diagonal / tachado sutil
+        ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x + 16, y + cellH / 2);
+        ctx.lineTo(x + cellW - 16, y + cellH / 2);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#23181b';
+        ctx.fillText(String(num), x + cellW / 2, y + cellH / 2 + 1);
+      }
+    }
+
+    // Marco exterior grueso
+    ctx.strokeStyle = '#7a1329';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(startX, startY, gridW, rows * cellH);
+
+    // Footer solidario
+    drawRoundRect(36, 1204, W - 72, 86, 20);
+    ctx.fillStyle = '#7a1329';
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 26px Georgia, serif';
+    ctx.fillText('¡Gracias por ser parte de esta causa!', W / 2, 1244);
+
+    ctx.fillStyle = '#fbcfe8';
+    ctx.font = '500 18px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText('Dios bendiga cada gesto de apoyo', W / 2, 1272);
+
+    const url = canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'rifa-solidaria-boletos.png';
+    a.click();
+  };
+
   const handleCopyAvailable = async () => {
     const freeNums = allNumbers.filter((n) => !tickets[n]);
     const text =
@@ -966,6 +1109,9 @@ export default function App() {
                   </button>
                   <button type="button" className="btn-ghost" onClick={handleCopyAvailable}>
                     <Copy size={14} /> Copiar libres
+                  </button>
+                  <button type="button" className="btn-ghost" onClick={handleDownloadTableImage}>
+                    <ImageDown size={14} /> Imagen tabla
                   </button>
                   <button type="button" className="btn-ghost" onClick={handleExportCSV}>
                     <Download size={14} /> Excel
