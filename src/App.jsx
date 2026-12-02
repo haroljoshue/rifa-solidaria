@@ -264,7 +264,10 @@ export default function App() {
   }, [tickets, adminFilter, search]);
 
   const handleToggleSelectNumber = (num) => {
-    if (tickets[num]) return;
+    if (tickets[num]) {
+      showNotice('error', `El boleto #${num} ya está ocupado. Elige otro disponible.`);
+      return;
+    }
     const current = new Set(selectedNumbers);
     if (current.has(num)) current.delete(num);
     else current.add(num);
@@ -946,7 +949,7 @@ export default function App() {
                     <button
                       key={num}
                       type="button"
-                      disabled={isTaken}
+                      aria-disabled={isTaken}
                       className={cls}
                       onClick={() => handleToggleSelectNumber(num)}
                       title={isTaken ? `Boleto #${num} ocupado` : `Elegir boleto #${num}`}
@@ -1244,6 +1247,17 @@ export default function App() {
           </div>
         </footer>
       </main>
+
+      {/* Mobile Bottom Feedback Toast */}
+      {activeView === 'register' && feedback && (
+        <div
+          className={`notice ${feedback.type} mobile-toast ${
+            selectedNumbers.length > 0 ? 'above-bar' : ''
+          }`}
+        >
+          {feedback.text}
+        </div>
+      )}
 
       {/* Mobile Sticky Selection Bar */}
       {activeView === 'register' && selectedNumbers.length > 0 && (
