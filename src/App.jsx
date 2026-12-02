@@ -9,13 +9,12 @@ import {
   Upload,
   Copy,
   Gift,
-  ShieldCheck,
-  UserPlus,
   X,
   Edit3,
   Lock,
   LogOut,
   RefreshCw,
+  ArrowLeft,
 } from 'lucide-react';
 import { supabase } from './supabaseClient';
 
@@ -58,8 +57,31 @@ export default function App() {
   const [submitting, setSubmitting] = useState(false);
   const [dbError, setDbError] = useState('');
 
-  // Two clean views: 'register' | 'admin'
-  const [activeView, setActiveView] = useState('register');
+  // Two clean views: 'register' | 'admin' (admin accessed via /admin or /#admin)
+  const [activeView, setActiveView] = useState(() => {
+    const path = window.location.pathname.toLowerCase();
+    const hash = window.location.hash.toLowerCase();
+    return path === '/admin' || hash === '#admin' ? 'admin' : 'register';
+  });
+
+  useEffect(() => {
+    const syncRoute = () => {
+      const path = window.location.pathname.toLowerCase();
+      const hash = window.location.hash.toLowerCase();
+      setActiveView(path === '/admin' || hash === '#admin' ? 'admin' : 'register');
+    };
+    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('hashchange', syncRoute);
+    return () => {
+      window.removeEventListener('popstate', syncRoute);
+      window.removeEventListener('hashchange', syncRoute);
+    };
+  }, []);
+
+  const goToPublic = () => {
+    window.history.pushState({}, '', '/');
+    setActiveView('register');
+  };
   const [showPrizesModal, setShowPrizesModal] = useState(false);
 
   // Registration form state
@@ -478,22 +500,15 @@ export default function App() {
               <Gift size={15} /> <span>Premios</span>
             </button>
 
-            <nav className="segmented" aria-label="Vistas">
+            {activeView === 'admin' && (
               <button
                 type="button"
-                className={`segmented-btn ${activeView === 'register' ? 'active' : ''}`}
-                onClick={() => setActiveView('register')}
+                className="prizes-trigger"
+                onClick={goToPublic}
               >
-                <UserPlus size={15} /> Registro
+                <ArrowLeft size={15} /> <span>Volver al registro</span>
               </button>
-              <button
-                type="button"
-                className={`segmented-btn ${activeView === 'admin' ? 'active' : ''}`}
-                onClick={() => setActiveView('admin')}
-              >
-                <ShieldCheck size={15} /> Admin
-              </button>
-            </nav>
+            )}
           </div>
         </div>
       </header>
