@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
-  Heart,
   Search,
   CheckCircle2,
   Clock,
@@ -489,9 +488,6 @@ export default function App() {
       <header className="topbar">
         <div className="topbar-inner">
           <div className="brand">
-            <div className="brand-mark">
-              <Heart size={20} fill="currentColor" />
-            </div>
             <div>
               <div className="brand-eyebrow">Por una nueva oportunidad</div>
               <div className="brand-title">Rifa Solidaria</div>
