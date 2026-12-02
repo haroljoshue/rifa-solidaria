@@ -720,7 +720,7 @@ export default function App() {
 
     ctx.fillStyle = '#fce7f3';
     ctx.font = '600 18px "Plus Jakarta Sans", Arial, sans-serif';
-    ctx.fillText('Sorteo: 28 de diciembre  ·  Valor por boleto: $3', W / 2, 158);
+    ctx.fillText('Sorteo: 28 de diciembre · 20h00 · TikTok @lowrico', W / 2, 158);
 
     // Datos del participante
     ctx.textAlign = 'left';
@@ -1557,21 +1557,36 @@ export default function App() {
               <Calendar size={24} />
             </div>
             <h3 className="panel-title" style={{ fontSize: '1.2rem', marginBottom: 8 }}>
-              ¡Sorteo: 28 de diciembre!
+              ¡Sorteo: 28 de diciembre · 20h00!
             </h3>
             <p
               style={{
                 fontSize: '0.9rem',
                 color: 'var(--text-muted)',
-                marginBottom: 18,
+                marginBottom: 14,
                 lineHeight: 1.55,
               }}
             >
               La rifa solidaria se realizará el{' '}
-              <strong style={{ color: 'var(--accent)' }}>28 de diciembre</strong>.
-              <br />
-              Gracias por sumarte y apoyar a nuestra familia.
+              <strong style={{ color: 'var(--accent)' }}>28 de diciembre a las 20h00</strong>{' '}
+              en vivo por la cuenta de TikTok de{' '}
+              <strong style={{ color: 'var(--text)' }}>Lowri Co.</strong>
             </p>
+            <a
+              href="https://www.tiktok.com/@lowrico"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-ghost"
+              style={{
+                justifyContent: 'center',
+                width: '100%',
+                marginBottom: 12,
+                textDecoration: 'none',
+                padding: '9px 12px',
+              }}
+            >
+              Ir a TikTok (@lowrico)
+            </a>
             <button type="button" className="btn-primary" onClick={dismissDateNotice}>
               Entendido, elegir boletos
             </button>
