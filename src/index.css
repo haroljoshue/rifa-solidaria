@@ -28,17 +28,24 @@
   padding: 0;
 }
 
+html,
+body {
+  overflow-x: hidden;
+}
+
 body {
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   background-color: var(--bg);
   color: var(--text);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  touch-action: manipulation;
 }
 
 button,
 input {
   font-family: inherit;
+  touch-action: manipulation;
 }
 
 /* Top Navigation & Hero Header */
@@ -392,7 +399,7 @@ input {
   padding: 10px 12px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  font-size: 0.92rem;
+  font-size: 16px;
   background: var(--surface);
   color: var(--text);
   transition: border-color 0.15s, box-shadow 0.15s;
@@ -699,7 +706,7 @@ input {
   padding: 8px 12px 8px 34px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  font-size: 0.85rem;
+  font-size: 16px;
   background: var(--surface);
 }
 
