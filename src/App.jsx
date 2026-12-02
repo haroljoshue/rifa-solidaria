@@ -13,11 +13,15 @@ import {
   UserPlus,
   X,
   Edit3,
+  Lock,
+  LogOut,
 } from 'lucide-react';
 
 const TOTAL_TICKETS = 300;
 const TICKET_PRICE = 3;
 const STORAGE_KEY = 'rifa_solidaria_boletos_v1';
+const ADMIN_PIN = '2005';
+const ADMIN_SESSION_KEY = 'rifa_solidaria_admin_auth';
 
 const PRIZES = [
   '3 órdenes de consumo ($50, $25 y $25) en Lowri Co.',
@@ -68,6 +72,15 @@ export default function App() {
   const [feedback, setFeedback] = useState(null);
 
   // Admin state
+  const [isAdminAuth, setIsAdminAuth] = useState(() => {
+    try {
+      return sessionStorage.getItem(ADMIN_SESSION_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [pinInput, setPinInput] = useState('');
+  const [pinError, setPinError] = useState('');
   const [adminFilter, setAdminFilter] = useState('all'); // 'all' | 'paid' | 'pending'
   const [search, setSearch] = useState('');
   const [editingTicket, setEditingTicket] = useState(null);
@@ -488,6 +501,62 @@ export default function App() {
               </div>
             </section>
           </div>
+        ) : !isAdminAuth ? (
+          /* ADMIN AUTH SCREEN */
+          <div className="auth-wrap">
+            <section className="panel">
+              <div className="auth-icon">
+                <Lock size={20} />
+              </div>
+              <div className="panel-header">
+                <h1 className="panel-title">Acceso de Administrador</h1>
+                <p className="panel-desc">
+                  Ingresa la contraseña para gestionar participantes y pagos.
+                </p>
+              </div>
+
+              {pinError && <div className="notice error">{pinError}</div>}
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (pinInput.trim() === ADMIN_PIN) {
+                    setIsAdminAuth(true);
+                    setPinInput('');
+                    setPinError('');
+                    try {
+                      sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
+                    } catch {
+                      // ignorar
+                    }
+                  } else {
+                    setPinError('Contraseña incorrecta.');
+                  }
+                }}
+              >
+                <div className="field">
+                  <label className="label" htmlFor="admin-pin">
+                    Contraseña
+                  </label>
+                  <input
+                    id="admin-pin"
+                    type="password"
+                    className="input"
+                    placeholder="••••"
+                    autoFocus
+                    value={pinInput}
+                    onChange={(e) => {
+                      setPinInput(e.target.value);
+                      if (pinError) setPinError('');
+                    }}
+                  />
+                </div>
+                <button type="submit" className="btn-primary">
+                  Entrar al panel
+                </button>
+              </form>
+            </section>
+          </div>
         ) : (
           /* VIEW 2: ADMIN DASHBOARD */
           <div>
@@ -570,6 +639,21 @@ export default function App() {
                     onClick={() => fileInputRef.current?.click()}
                   >
                     <Upload size={14} /> Cargar
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    onClick={() => {
+                      setIsAdminAuth(false);
+                      try {
+                        sessionStorage.removeItem(ADMIN_SESSION_KEY);
+                      } catch {
+                        // ignorar
+                      }
+                    }}
+                    title="Bloquear panel de administrador"
+                  >
+                    <LogOut size={14} /> Bloquear
                   </button>
                   <input
                     ref={fileInputRef}
