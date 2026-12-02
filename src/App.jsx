@@ -131,7 +131,7 @@ export default function App() {
   });
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState('');
-  const [adminFilter, setAdminFilter] = useState('all'); // 'all' | 'paid' | 'pending'
+  const [adminFilter, setAdminFilter] = useState('all'); // 'all' | 'recent' | 'paid' | 'pending'
   const [search, setSearch] = useState('');
   const [editingTicket, setEditingTicket] = useState(null);
   const [editForm, setEditForm] = useState({
@@ -357,7 +357,14 @@ export default function App() {
           (item.phone && item.phone.toLowerCase().includes(q))
         );
       })
-      .sort((a, b) => a.num - b.num);
+      .sort((a, b) => {
+        if (adminFilter === 'recent') {
+          const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          if (tb !== ta) return tb - ta;
+        }
+        return a.num - b.num;
+      });
   }, [tickets, adminFilter, search]);
 
   const handleToggleSelectNumber = (num) => {
@@ -1424,6 +1431,7 @@ export default function App() {
                 <div className="admin-filters">
                   {[
                     { id: 'all', label: `Todos (${stats.sold})` },
+                    { id: 'recent', label: 'Últimos' },
                     { id: 'paid', label: `Pagados (${stats.paid})` },
                     { id: 'pending', label: `Pendientes (${stats.pending})` },
                   ].map((f) => (
