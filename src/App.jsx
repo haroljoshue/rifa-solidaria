@@ -677,8 +677,8 @@ export default function App() {
     if (!reg) return;
     const cols = 4;
     const rowsCount = Math.ceil(reg.numbers.length / cols);
-    const W = 900;
-    const H = 640 + rowsCount * 84;
+    const W = 940;
+    const H = 720 + rowsCount * 96;
     const canvas = document.createElement('canvas');
     canvas.width = W;
     canvas.height = H;
@@ -691,104 +691,181 @@ export default function App() {
       ctx.closePath();
     };
 
-    // Fondo crema cálido
-    ctx.fillStyle = '#fdf8f4';
+    // Fondo exterior crema
+    ctx.fillStyle = '#f5ecee';
     ctx.fillRect(0, 0, W, H);
 
-    // Tarjeta principal
-    roundRect(32, 32, W - 64, H - 64, 24);
-    ctx.fillStyle = '#ffffff';
+    // Sombra suave del boleto
+    ctx.save();
+    ctx.shadowColor = 'rgba(92, 13, 30, 0.14)';
+    ctx.shadowBlur = 28;
+    ctx.shadowOffsetY = 10;
+    roundRect(36, 36, W - 72, H - 72, 26);
+    ctx.fillStyle = '#fffdf9';
     ctx.fill();
-    ctx.strokeStyle = '#eadadd';
-    ctx.lineWidth = 3;
+    ctx.restore();
+
+    // Borde exterior guinda
+    roundRect(36, 36, W - 72, H - 72, 26);
+    ctx.strokeStyle = '#e2b4be';
+    ctx.lineWidth = 2.5;
     ctx.stroke();
 
-    // Header guinda
-    roundRect(32, 32, W - 64, 150, 24);
-    ctx.fillStyle = '#7a1329';
-    ctx.fill();
-    ctx.fillRect(32, 150, W - 64, 32);
+    // Marco interior decorativo
+    roundRect(48, 48, W - 96, H - 96, 18);
+    ctx.strokeStyle = '#f3dce0';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
 
+    // Header degradado guinda
+    const grad = ctx.createLinearGradient(48, 48, W - 48, 210);
+    grad.addColorStop(0, '#5c0d1e');
+    grad.addColorStop(0.55, '#7a1329');
+    grad.addColorStop(1, '#9b1c31');
+
+    ctx.save();
+    roundRect(48, 48, W - 96, 168, [18, 18, 0, 0]);
+    ctx.clip();
+    ctx.fillStyle = grad;
+    ctx.fillRect(48, 48, W - 96, 168);
+
+    // Detalle decorativo sutil en el header
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+    ctx.beginPath();
+    ctx.arc(W - 90, 80, 90, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Badge superior
+    roundRect(W / 2 - 150, 66, 300, 28, 14);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.fill();
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#fbcfe8';
-    ctx.font = 'bold 16px "Plus Jakarta Sans", Arial, sans-serif';
-    ctx.fillText('COMPROBANTE DE BOLETOS · POR UNA NUEVA OPORTUNIDAD', W / 2, 74);
+    ctx.fillStyle = '#fde68a';
+    ctx.font = 'bold 13px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText('BOLETO OFICIAL · RIFA SOLIDARIA', W / 2, 85);
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 42px Georgia, serif';
-    ctx.fillText('Rifa Solidaria', W / 2, 124);
+    ctx.font = 'bold 44px Georgia, serif';
+    ctx.fillText('Rifa Solidaria', W / 2, 136);
 
     ctx.fillStyle = '#fce7f3';
-    ctx.font = '600 18px "Plus Jakarta Sans", Arial, sans-serif';
-    ctx.fillText('Sorteo: 28 de diciembre · 20h00 · TikTok @lowrico', W / 2, 158);
+    ctx.font = '600 16px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText('Por una nueva oportunidad  ·  Sorteo: 28 de diciembre · 20h00', W / 2, 168);
+
+    ctx.fillStyle = '#fde68a';
+    ctx.font = '600 15px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText('En vivo por TikTok: @lowrico (Lowri Co.)', W / 2, 194);
 
     // Datos del participante
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#6b565c';
-    ctx.font = '600 16px "Plus Jakarta Sans", Arial, sans-serif';
-    ctx.fillText('PARTICIPANTE', 70, 226);
+    ctx.fillStyle = '#8b6e75';
+    ctx.font = 'bold 13px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText('NOMBRE DEL PARTICIPANTE', 80, 254);
 
     ctx.fillStyle = '#23181b';
     ctx.font = 'bold 28px "Plus Jakarta Sans", Arial, sans-serif';
-    ctx.fillText(reg.name, 70, 260);
+    ctx.fillText(reg.name, 80, 288);
 
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#6b565c';
-    ctx.font = '600 16px "Plus Jakarta Sans", Arial, sans-serif';
-    ctx.fillText('TOTAL A PAGAR', W - 70, 226);
-
-    ctx.fillStyle = '#7a1329';
-    ctx.font = 'bold 30px "Plus Jakarta Sans", Arial, sans-serif';
-    ctx.fillText(`$${reg.total}`, W - 70, 262);
-
-    // Línea divisoria
-    ctx.strokeStyle = '#eadadd';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(70, 286);
-    ctx.lineTo(W - 70, 286);
+    // Pastilla Total a pagar
+    roundRect(W - 260, 238, 180, 62, 14);
+    ctx.fillStyle = '#fdf4f6';
+    ctx.fill();
+    ctx.strokeStyle = '#e2b4be';
+    ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Título boletos
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#8b6e75';
+    ctx.font = 'bold 12px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText('TOTAL ($3 C/U)', W - 170, 258);
+
+    ctx.fillStyle = '#7a1329';
+    ctx.font = 'bold 26px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText(`$${reg.total}`, W - 170, 288);
+
+    // Línea perforada con muescas laterales tipo ticket
+    const perfY = 326;
+    ctx.save();
+    ctx.setLineDash([8, 8]);
+    ctx.strokeStyle = '#d8bfc5';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(64, perfY);
+    ctx.lineTo(W - 64, perfY);
+    ctx.stroke();
+    ctx.restore();
+
+    // Muescas izquierda y derecha
+    ctx.fillStyle = '#f5ecee';
+    ctx.beginPath();
+    ctx.arc(36, perfY, 16, -Math.PI / 2, Math.PI / 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(W - 36, perfY, 16, Math.PI / 2, (Math.PI * 3) / 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#e2b4be';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(36, perfY, 16, -Math.PI / 2, Math.PI / 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(W - 36, perfY, 16, Math.PI / 2, (Math.PI * 3) / 2);
+    ctx.stroke();
+
+    // Título sección boletos
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#6b565c';
-    ctx.font = '600 16px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillStyle = '#7a1329';
+    ctx.font = 'bold 14px "Plus Jakarta Sans", Arial, sans-serif';
     ctx.fillText(
-      `BOLETOS APARTADOS (${reg.numbers.length})`,
-      70,
-      320
+      `TUS NÚMEROS DE BOLETO (${reg.numbers.length})`,
+      80,
+      366
     );
 
-    // Cajas de boletos
-    const gridW = W - 140;
+    // Fichas de boletos estilo ticket
+    const gridW = W - 160;
     const gap = 14;
     const boxW = (gridW - gap * (cols - 1)) / cols;
-    const boxH = 66;
-    const startY = 340;
+    const boxH = 78;
+    const startY = 384;
 
     reg.numbers.forEach((num, idx) => {
       const col = idx % cols;
       const row = Math.floor(idx / cols);
-      const x = 70 + col * (boxW + gap);
+      const x = 80 + col * (boxW + gap);
       const y = startY + row * (boxH + gap);
 
-      roundRect(x, y, boxW, boxH, 12);
-      ctx.fillStyle = '#fdf4f6';
+      roundRect(x, y, boxW, boxH, 14);
+      ctx.fillStyle = '#ffffff';
       ctx.fill();
       ctx.strokeStyle = '#7a1329';
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
+      // Banda superior de la ficha
+      ctx.save();
+      roundRect(x, y, boxW, 22, [14, 14, 0, 0]);
+      ctx.clip();
+      ctx.fillStyle = '#7a1329';
+      ctx.fillRect(x, y, boxW, 22);
+      ctx.restore();
+
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#7a1329';
-      ctx.font = 'bold 28px "Plus Jakarta Sans", Arial, sans-serif';
-      ctx.fillText(`#${num}`, x + boxW / 2, y + boxH / 2 + 1);
+      ctx.fillStyle = '#fce7f3';
+      ctx.font = 'bold 10px "Plus Jakarta Sans", Arial, sans-serif';
+      ctx.fillText('BOLETO', x + boxW / 2, y + 12);
+
+      ctx.fillStyle = '#23181b';
+      ctx.font = 'bold 30px "Plus Jakarta Sans", Arial, sans-serif';
+      ctx.fillText(`#${String(num).padStart(3, '0')}`, x + boxW / 2, y + 51);
     });
 
     // Caja datos de pago
-    const payY = startY + rowsCount * 84 + 14;
-    roundRect(70, payY, W - 140, 140, 14);
+    const payY = startY + rowsCount * (boxH + gap) + 18;
+    roundRect(80, payY, W - 160, 146, 16);
     ctx.fillStyle = '#fdf8f4';
     ctx.fill();
     ctx.strokeStyle = '#eadadd';
@@ -798,23 +875,25 @@ export default function App() {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = '#7a1329';
-    ctx.font = 'bold 16px "Plus Jakarta Sans", Arial, sans-serif';
-    ctx.fillText('DATOS PARA TRANSFERENCIA', 92, payY + 32);
+    ctx.font = 'bold 14px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText('DATOS PARA TRANSFERENCIA BANCARIA', 104, payY + 32);
 
     ctx.fillStyle = '#23181b';
-    ctx.font = '600 17px "Plus Jakarta Sans", Arial, sans-serif';
-    ctx.fillText('Banco Pichincha · Cuenta de ahorros: 2205451992', 92, payY + 62);
-    ctx.fillText('Titular: Henry Iván Ipiales Martínez', 92, payY + 88);
+    ctx.font = 'bold 17px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText('Banco Pichincha  ·  Cuenta de ahorros: 2205451992', 104, payY + 64);
+
+    ctx.font = '600 16px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText('Titular: Henry Iván Ipiales Martínez', 104, payY + 90);
 
     ctx.fillStyle = '#6b565c';
     ctx.font = '500 15px "Plus Jakarta Sans", Arial, sans-serif';
-    ctx.fillText(`Contacto: ${CONTACT_NUMBERS.join(' · ')}`, 92, payY + 118);
+    ctx.fillText(`Enviar comprobante: ${CONTACT_NUMBERS.join('  ·  ')}`, 104, payY + 122);
 
     // Pie
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#6b565c';
-    ctx.font = '600 16px "Plus Jakarta Sans", Arial, sans-serif';
-    ctx.fillText('¡Gracias por tu solidaridad! Dios bendiga tu apoyo.', W / 2, H - 56);
+    ctx.fillStyle = '#7a1329';
+    ctx.font = 'italic bold 17px Georgia, serif';
+    ctx.fillText('¡Gracias por tu solidaridad! Dios bendiga cada gesto de apoyo.', W / 2, H - 68);
 
     const url = canvas.toDataURL('image/png');
     const a = document.createElement('a');
