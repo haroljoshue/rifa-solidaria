@@ -113,7 +113,12 @@ export default function App() {
   const [adminFilter, setAdminFilter] = useState('all'); // 'all' | 'paid' | 'pending'
   const [search, setSearch] = useState('');
   const [editingTicket, setEditingTicket] = useState(null);
-  const [editForm, setEditForm] = useState({ name: '', phone: '', status: 'paid' });
+  const [editForm, setEditForm] = useState({
+    ticketNumber: 1,
+    name: '',
+    phone: '',
+    status: 'paid',
+  });
 
   const fileInputRef = useRef(null);
 
@@ -366,6 +371,7 @@ export default function App() {
   const openEditModal = (item) => {
     setEditingTicket(item.num);
     setEditForm({
+      ticketNumber: item.num,
       name: item.name,
       phone: item.phone || '',
       status: item.status,
@@ -377,10 +383,17 @@ export default function App() {
     if (!editingTicket) return;
     const cleanName = editForm.name.trim();
     if (!cleanName) return;
+    const targetNum = Number(editForm.ticketNumber);
+
+    if (targetNum !== editingTicket && tickets[targetNum]) {
+      alert(`El boleto #${targetNum} ya está ocupado.`);
+      return;
+    }
 
     const { error } = await supabase
       .from('tickets')
       .update({
+        ticket_number: targetNum,
         name: cleanName,
         phone: editForm.phone.trim(),
         status: editForm.status,
@@ -388,19 +401,29 @@ export default function App() {
       .eq('ticket_number', editingTicket);
 
     if (error) {
-      alert('No se pudieron guardar los cambios.');
+      if (error.code === '23505') {
+        alert(`El boleto #${targetNum} acaba de ser ocupado. Elige otro.`);
+        fetchTickets();
+      } else {
+        alert('No se pudieron guardar los cambios.');
+      }
       return;
     }
 
-    setTickets((prev) => ({
-      ...prev,
-      [editingTicket]: {
-        ...prev[editingTicket],
+    setTickets((prev) => {
+      const next = { ...prev };
+      const oldEntry = next[editingTicket] || {};
+      if (targetNum !== editingTicket) {
+        delete next[editingTicket];
+      }
+      next[targetNum] = {
+        ...oldEntry,
         name: cleanName,
         phone: editForm.phone.trim(),
         status: editForm.status,
-      },
-    }));
+      };
+      return next;
+    });
     setEditingTicket(null);
   };
 
@@ -1148,6 +1171,31 @@ export default function App() {
             </div>
 
             <form onSubmit={handleSaveEdit}>
+              <div className="field">
+                <label className="label" htmlFor="edit-ticket-num">
+                  Número de boleto
+                </label>
+                <select
+                  id="edit-ticket-num"
+                  className="input"
+                  value={editForm.ticketNumber}
+                  onChange={(e) =>
+                    setEditForm((f) => ({ ...f, ticketNumber: Number(e.target.value) }))
+                  }
+                >
+                  <option value={editingTicket}>
+                    #{editingTicket} (actual)
+                  </option>
+                  {allNumbers
+                    .filter((n) => n !== editingTicket && !tickets[n])
+                    .map((n) => (
+                      <option key={n} value={n}>
+                        #{n} — Disponible
+                      </option>
+                    ))}
+                </select>
+              </div>
+
               <div className="field">
                 <label className="label">Nombre completo</label>
                 <input
