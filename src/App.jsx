@@ -22,6 +22,7 @@ import {
   ImageDown,
   Calendar,
   HandHeart,
+  Share2,
 } from 'lucide-react';
 import { supabase } from './supabaseClient';
 
@@ -42,6 +43,53 @@ const PRIZES = [
   'Una licuadora Oster',
   'Un perfume de hombre Yambal',
 ];
+
+function drawRoundedRect(ctx, x, y, w, h, radii) {
+  let tl = 0;
+  let tr = 0;
+  let br = 0;
+  let bl = 0;
+  if (Array.isArray(radii)) {
+    [tl = 0, tr = 0, br = 0, bl = 0] = radii;
+  } else {
+    tl = tr = br = bl = Number(radii) || 0;
+  }
+  const maxR = Math.min(w / 2, h / 2);
+  tl = Math.min(tl, maxR);
+  tr = Math.min(tr, maxR);
+  br = Math.min(br, maxR);
+  bl = Math.min(bl, maxR);
+
+  ctx.beginPath();
+  ctx.moveTo(x + tl, y);
+  ctx.lineTo(x + w - tr, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + tr);
+  ctx.lineTo(x + w, y + h - br);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - br, y + h);
+  ctx.lineTo(x + bl, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - bl);
+  ctx.lineTo(x, y + tl);
+  ctx.quadraticCurveTo(x, y, x + tl, y);
+  ctx.closePath();
+}
+
+function dataUrlToBlob(dataUrl) {
+  const [header, base64] = dataUrl.split(',');
+  const mime = header.match(/:(.*?);/)?.[1] || 'image/png';
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new Blob([bytes], { type: mime });
+}
+
+function isIOSorSafariMobile() {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  const iOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  return iOS;
+}
 
 function parseTicketInput(input) {
   if (!input.trim()) return [];
@@ -120,6 +168,7 @@ export default function App() {
   const [copiedAvailable, setCopiedAvailable] = useState(false);
   const [copiedAccount, setCopiedAccount] = useState(false);
   const [lastRegistration, setLastRegistration] = useState(null);
+  const [imagePreviewModal, setImagePreviewModal] = useState(null);
   const formSectionRef = useRef(null);
 
   // Admin state
@@ -361,10 +410,22 @@ export default function App() {
       .map(([num, data]) => ({ num: Number(num), ...data }))
       .filter((item) => item.name.toLowerCase().includes(lower))
       .sort((a, b) => a.num - b.num)
-      .slice(0, 12);
+      .slice(0, 20);
+
+    const byOwnerMap = new Map();
+    for (const m of matches) {
+      const key = m.name.trim().toLowerCase();
+      if (!byOwnerMap.has(key)) {
+        byOwnerMap.set(key, { name: m.name, numbers: [] });
+      }
+      byOwnerMap.get(key).numbers.push(m.num);
+    }
+    const multiGroups = Array.from(byOwnerMap.values()).filter((g) => g.numbers.length > 1);
+
     return {
       type: 'name',
       matches,
+      multiGroups,
     };
   }, [publicQuery, tickets]);
 
@@ -641,6 +702,56 @@ export default function App() {
     }
   };
 
+  const triggerCanvasDownload = (canvas, filename, title = 'Imagen de boletos') => {
+    const dataUrl = canvas.toDataURL('image/png');
+    const blob = dataUrlToBlob(dataUrl);
+
+    if (isIOSorSafariMobile()) {
+      setImagePreviewModal({ dataUrl, blob, filename, title });
+      return;
+    }
+
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = filename;
+    a.rel = 'noopener';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => {
+      URL.revokeObjectURL(blobUrl);
+    }, 15000);
+  };
+
+  const handleShareOrSavePreview = async () => {
+    if (!imagePreviewModal) return;
+    const { blob, filename, title } = imagePreviewModal;
+    try {
+      const file = new File([blob], filename, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title,
+        });
+        return;
+      }
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = filename;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
+  };
+
   const handleDownloadTableImage = () => {
     const W = 1080;
     const H = 1320;
@@ -656,9 +767,7 @@ export default function App() {
 
     // Header guinda redondeado
     const drawRoundRect = (x, y, w, h, r) => {
-      ctx.beginPath();
-      ctx.roundRect(x, y, w, h, r);
-      ctx.closePath();
+      drawRoundedRect(ctx, x, y, w, h, r);
     };
 
     drawRoundRect(36, 28, W - 72, 132, 24);
@@ -776,11 +885,7 @@ export default function App() {
     ctx.font = '500 18px "Plus Jakarta Sans", Arial, sans-serif';
     ctx.fillText('Dios bendiga cada gesto de apoyo', W / 2, 1272);
 
-    const url = canvas.toDataURL('image/png');
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'rifa-solidaria-boletos.png';
-    a.click();
+    triggerCanvasDownload(canvas, 'rifa-solidaria-boletos.png', 'Tabla de Boletos');
   };
 
   const handleDownloadTicketsImage = (reg) => {
@@ -796,9 +901,7 @@ export default function App() {
     if (!ctx) return;
 
     const roundRect = (x, y, w, h, r) => {
-      ctx.beginPath();
-      ctx.roundRect(x, y, w, h, r);
-      ctx.closePath();
+      drawRoundedRect(ctx, x, y, w, h, r);
     };
 
     // Fondo exterior crema
@@ -1005,11 +1108,11 @@ export default function App() {
     ctx.font = 'italic bold 17px Georgia, serif';
     ctx.fillText('¡Gracias por tu solidaridad! Dios bendiga cada gesto de apoyo.', W / 2, H - 68);
 
-    const url = canvas.toDataURL('image/png');
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `boletos-rifa-${reg.numbers.join('-')}.png`;
-    a.click();
+    triggerCanvasDownload(
+      canvas,
+      `boletos-rifa-${reg.numbers.join('-')}.png`,
+      `Boletos de ${reg.name}`
+    );
   };
 
   const handleCopyAvailable = async () => {
@@ -1120,17 +1223,32 @@ export default function App() {
                           </span>
                           <strong>{publicLookup.entry.name}</strong>
                         </div>
-                        <span
-                          className="badge"
-                          style={{
-                            cursor: 'default',
-                            background: 'var(--accent-soft)',
-                            color: 'var(--accent)',
-                            borderColor: 'var(--accent-border)',
-                          }}
-                        >
-                          Registrado
-                        </span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          <span
+                            className="badge"
+                            style={{
+                              cursor: 'default',
+                              background: 'var(--accent-soft)',
+                              color: 'var(--accent)',
+                              borderColor: 'var(--accent-border)',
+                            }}
+                          >
+                            Registrado
+                          </span>
+                          <button
+                            type="button"
+                            className="btn-ghost"
+                            onClick={() =>
+                              handleDownloadTicketsImage({
+                                name: publicLookup.entry.name,
+                                numbers: [publicLookup.num],
+                                total: TICKET_PRICE,
+                              })
+                            }
+                          >
+                            <Download size={14} /> Descargar boleto
+                          </button>
+                        </div>
                       </div>
                     ) : (
                       <div className="lookup-item">
@@ -1161,27 +1279,76 @@ export default function App() {
                       No se encontraron boletos registrados con ese nombre.
                     </div>
                   ) : (
-                    publicLookup.matches.map((item) => (
-                      <div key={item.num} className="lookup-item">
-                        <div>
-                          <span className="ticket-tag" style={{ marginRight: 8 }}>
-                            #{item.num}
-                          </span>
-                          <strong>{item.name}</strong>
-                        </div>
-                        <span
-                          className="badge"
+                    <>
+                      {publicLookup.multiGroups?.map((g) => (
+                        <div
+                          key={g.name}
+                          className="lookup-item"
                           style={{
-                            cursor: 'default',
                             background: 'var(--accent-soft)',
-                            color: 'var(--accent)',
-                            borderColor: 'var(--accent-border)',
+                            border: '1px solid var(--accent-border)',
                           }}
                         >
-                          Registrado
-                        </span>
-                      </div>
-                    ))
+                          <div>
+                            <strong>{g.name}</strong>{' '}
+                            <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
+                              ({g.numbers.length} boletos: #{g.numbers.join(', #')})
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            className="btn-ghost"
+                            style={{ background: '#fff' }}
+                            onClick={() =>
+                              handleDownloadTicketsImage({
+                                name: g.name,
+                                numbers: g.numbers,
+                                total: g.numbers.length * TICKET_PRICE,
+                              })
+                            }
+                          >
+                            <Download size={14} /> Descargar todos ({g.numbers.length})
+                          </button>
+                        </div>
+                      ))}
+
+                      {publicLookup.matches.map((item) => (
+                        <div key={item.num} className="lookup-item">
+                          <div>
+                            <span className="ticket-tag" style={{ marginRight: 8 }}>
+                              #{item.num}
+                            </span>
+                            <strong>{item.name}</strong>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                            <span
+                              className="badge"
+                              style={{
+                                cursor: 'default',
+                                background: 'var(--accent-soft)',
+                                color: 'var(--accent)',
+                                borderColor: 'var(--accent-border)',
+                              }}
+                            >
+                              Registrado
+                            </span>
+                            <button
+                              type="button"
+                              className="btn-ghost"
+                              onClick={() =>
+                                handleDownloadTicketsImage({
+                                  name: item.name,
+                                  numbers: [item.num],
+                                  total: TICKET_PRICE,
+                                })
+                              }
+                            >
+                              <Download size={14} /> Descargar boleto
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </>
                   )}
                 </div>
               )}
@@ -1873,6 +2040,67 @@ export default function App() {
           >
             Continuar
           </button>
+        </div>
+      )}
+
+      {/* iOS / Mobile Safari Image Save & Share Modal */}
+      {imagePreviewModal && (
+        <div
+          className="modal-backdrop"
+          style={{ zIndex: 70 }}
+          onClick={() => setImagePreviewModal(null)}
+        >
+          <div
+            className="modal-card"
+            style={{ maxWidth: 440, maxHeight: '90vh', overflowY: 'auto', textAlign: 'center' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-head">
+              <h3 className="panel-title">{imagePreviewModal.title}</h3>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setImagePreviewModal(null)}
+                aria-label="Cerrar"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <img
+              src={imagePreviewModal.dataUrl}
+              alt={imagePreviewModal.title}
+              style={{
+                width: '100%',
+                height: 'auto',
+                borderRadius: 12,
+                border: '1px solid var(--border)',
+                marginBottom: 12,
+              }}
+            />
+
+            <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: 14 }}>
+              Toca el botón de abajo y elige <strong>Guardar imagen</strong>, o mantén presionada la imagen para guardarla en tus Fotos.
+            </p>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={handleShareOrSavePreview}
+              >
+                <Share2 size={16} /> Guardar o Compartir imagen
+              </button>
+              <button
+                type="button"
+                className="btn-ghost"
+                style={{ justifyContent: 'center', padding: '10px' }}
+                onClick={() => setImagePreviewModal(null)}
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
