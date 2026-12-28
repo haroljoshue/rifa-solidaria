@@ -1441,3 +1441,22 @@ input {
     opacity: 0;
   }
 }
+
+.present-btn {
+  display: block;
+  margin-left: auto;
+  border: 0;
+  background: none;
+  opacity: 0.25;
+  cursor: pointer;
+}
+
+.present-card {
+  text-align: center;
+  max-width: 420px;
+}
+
+.present-card strong {
+  color: var(--accent);
+  font-size: 2rem;
+}

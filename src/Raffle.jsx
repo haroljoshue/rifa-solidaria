@@ -50,8 +50,13 @@ function randomIndex(length) {
   return crypto.getRandomValues(new Uint32Array(1))[0] % length;
 }
 
-// Explosión de confeti al salir el ganador
-function Confetti() {
+const WIN_EMOJIS = ['🎉', '🥳', '🏆', '🎊', '❤️', '👏'];
+const OUT_EMOJIS = ['😢', '👋', '💔', '😅', '🙈'];
+// Premio ya sorteado antes del en vivo: solo se presenta
+const PRESENTED = { prize: 'Licuadora Oster', n: 215, name: 'Daniel Chala' };
+
+// Explosión de emojis (y confeti para el ganador)
+function Confetti({ emojis, confetti = false }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -73,7 +78,7 @@ function Confetti() {
     const begin = last;
 
     const explode = (x, y) => {
-      for (let i = 0; i < 110; i += 1) {
+      for (let i = 0; i < (confetti ? 70 : 12); i += 1) {
         const angle = Math.random() * Math.PI * 2;
         const speed = 3 + Math.random() * 11;
         pieces.push({
@@ -85,6 +90,7 @@ function Confetti() {
           spin: Math.random() * Math.PI,
           color: colors[i % colors.length],
           round: i % 3 === 0,
+          emoji: !confetti || i % 10 === 0 ? emojis[Math.floor(Math.random() * emojis.length)] : null,
         });
       }
     };
@@ -110,7 +116,13 @@ function Confetti() {
         ctx.translate(p.x, p.y);
         ctx.rotate(p.spin);
         ctx.fillStyle = p.color;
-        if (p.round) {
+        if (p.emoji) {
+          ctx.rotate(-p.spin + Math.sin(p.spin) * 0.4);
+          ctx.font = `${p.size * 2.8}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(p.emoji, 0, 0);
+        } else if (p.round) {
           ctx.beginPath();
           ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
           ctx.fill();
@@ -125,7 +137,7 @@ function Confetti() {
 
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [emojis, confetti]);
 
   return <canvas ref={ref} className="confetti" aria-hidden="true" />;
 }
@@ -135,6 +147,7 @@ export default function Raffle({ tickets }) {
   const [result, setResult] = useState(null); // { entry, out }
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
+  const [presenting, setPresenting] = useState(false);
   const canvasRef = useRef(null);
   const timer = useRef(null);
 
@@ -202,7 +215,13 @@ export default function Raffle({ tickets }) {
         />
       </div>
 
-      {!spinning && result && !result.out && <Confetti key={result.entry.n} />}
+      {!spinning && result && (
+        <Confetti
+          key={result.entry.n}
+          emojis={result.out ? OUT_EMOJIS : WIN_EMOJIS}
+          confetti={!result.out}
+        />
+      )}
 
       <p className="raffle-status" aria-live="polite">
         {spinning && 'Girando...'}
@@ -214,6 +233,21 @@ export default function Raffle({ tickets }) {
         {!spinning && !result &&
           (total ? `${total} participantes en la ruleta` : 'Genera la ruleta con los boletos pagados.')}
       </p>
+
+      <button type="button" className="present-btn" disabled={spinning} onClick={() => setPresenting(true)}>
+        🎁
+      </button>
+
+      {presenting && (
+        <div className="modal-backdrop" onClick={() => setPresenting(false)}>
+          <div className="modal-card present-card">
+            <p>{PRESENTED.prize} · Premio ya sorteado</p>
+            <strong className="raffle-winner">{PRESENTED.name}</strong>
+            <p>Boleto #{PRESENTED.n}</p>
+          </div>
+          <Confetti emojis={WIN_EMOJIS} confetti />
+        </div>
+      )}
     </section>
   );
 }
