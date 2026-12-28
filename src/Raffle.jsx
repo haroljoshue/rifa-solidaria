@@ -147,7 +147,7 @@ export default function Raffle({ tickets }) {
   const [result, setResult] = useState(null); // { entry, out }
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
-  const [presenting, setPresenting] = useState(false);
+  const [saved, setSaved] = useState(null); // ruleta real mientras se presenta
   const canvasRef = useRef(null);
   const timer = useRef(null);
 
@@ -162,25 +162,43 @@ export default function Raffle({ tickets }) {
 
   const generate = () => {
     if (entries.length && !window.confirm('¿Generar de nuevo? Se reinicia la ruleta actual.')) return;
-    setEntries(
-      Object.entries(tickets)
-        .filter(([, t]) => t.status === 'paid')
-        .map(([n, t]) => ({ n: Number(n), name: t.name }))
-    );
+    setEntries(paidEntries());
     setResult(null);
   };
 
-  // out = true elimina al que salga; false lo declara ganador
-  const spin = (out) => {
-    const pool = remaining();
-    if (!pool.length || (out && pool.length < 2)) return;
-    const index = randomIndex(pool.length);
+  const paidEntries = () =>
+    Object.entries(tickets)
+      .filter(([, t]) => t.status === 'paid')
+      .map(([n, t]) => ({ n: Number(n), name: t.name }));
+
+  const spinTo = (pool, index, out) => {
     const target = 360 - ((index + 0.5) * 360) / pool.length;
     setEntries(pool);
     setResult({ entry: pool[index], out });
     setSpinning(true);
     setRotation((current) => current - (current % 360) + 360 * 10 + target);
     timer.current = setTimeout(() => setSpinning(false), SPIN_MS);
+  };
+
+  // Presentación del premio ya sorteado; al cerrarla vuelve la ruleta real
+  const togglePresentation = () => {
+    if (saved) {
+      setEntries(saved.entries);
+      setResult(saved.result);
+      setSaved(null);
+      return;
+    }
+    setSaved({ entries, result });
+    const { n, name } = PRESENTED;
+    const pool = [...paidEntries().filter((e) => e.n !== n), { n, name }].sort((a, b) => a.n - b.n);
+    spinTo(pool, pool.findIndex((e) => e.n === n), false);
+  };
+
+  // out = true elimina al que salga; false lo declara ganador
+  const spin = (out) => {
+    const pool = remaining();
+    if (!pool.length || (out && pool.length < 2)) return;
+    spinTo(pool, randomIndex(pool.length), out);
   };
 
   const total = entries.length;
@@ -191,19 +209,26 @@ export default function Raffle({ tickets }) {
       <h2 className="panel-title">Sorteo en vivo</h2>
 
       <div className="raffle-controls">
-        <button type="button" className="btn-ghost" disabled={spinning} onClick={generate}>
+        <button type="button" className="btn-ghost" disabled={spinning || Boolean(saved)} onClick={generate}>
           Generar ruleta
         </button>
-        <button type="button" className="btn-ghost" disabled={spinning || left < 2} onClick={() => spin(true)}>
+        <button type="button" className="btn-ghost" disabled={spinning || Boolean(saved) || left < 2} onClick={() => spin(true)}>
           Eliminar participante
         </button>
-        <button type="button" className="btn-primary" disabled={spinning || !left} onClick={() => spin(false)}>
+        <button type="button" className="btn-primary" disabled={spinning || Boolean(saved) || !left} onClick={() => spin(false)}>
           Girar ganador
         </button>
       </div>
 
       <div className="raffle-wheel">
         <div className="raffle-pointer" />
+        {saved && (
+          <div className="present-label">
+            {PRESENTED.prize} ya sorteada
+            <br />
+            Presentación del ganador
+          </div>
+        )}
         <canvas
           ref={canvasRef}
           width={SIZE}
@@ -227,27 +252,16 @@ export default function Raffle({ tickets }) {
         {spinning && 'Girando...'}
         {!spinning && result && (
           <strong key={result.entry.n} className="raffle-winner">
-            {result.out ? 'Eliminado' : 'Ganador'}: #{result.entry.n} {result.entry.name}
+            {result.out ? 'Eliminado' : saved ? 'Ganador (ya sorteado)' : 'Ganador'}: #{result.entry.n} {result.entry.name}
           </strong>
         )}
         {!spinning && !result &&
           (total ? `${total} participantes en la ruleta` : 'Genera la ruleta con los boletos pagados.')}
       </p>
 
-      <button type="button" className="present-btn" disabled={spinning} onClick={() => setPresenting(true)}>
-        🎁
+      <button type="button" className="present-btn" disabled={spinning} onClick={togglePresentation}>
+        {saved ? '✕' : '🎁'}
       </button>
-
-      {presenting && (
-        <div className="modal-backdrop" onClick={() => setPresenting(false)}>
-          <div className="modal-card present-card">
-            <p>{PRESENTED.prize} · Premio ya sorteado</p>
-            <strong className="raffle-winner">{PRESENTED.name}</strong>
-            <p>Boleto #{PRESENTED.n}</p>
-          </div>
-          <Confetti emojis={WIN_EMOJIS} confetti />
-        </div>
-      )}
     </section>
   );
 }
