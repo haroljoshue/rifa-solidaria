@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 
-const SPIN_MS = 7000;
+const SPIN_MS = 13000;
 const SIZE = 900;
 const COLORS = ['#7a1329', '#f9e6ea', '#9b1c31', '#e2b4be'];
 
@@ -132,10 +132,9 @@ function Confetti() {
 
 export default function Raffle({ tickets }) {
   const [entries, setEntries] = useState([]);
-  const [winner, setWinner] = useState(null);
+  const [result, setResult] = useState(null); // { entry, out }
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
-  const [count, setCount] = useState(1);
   const canvasRef = useRef(null);
   const timer = useRef(null);
 
@@ -145,8 +144,8 @@ export default function Raffle({ tickets }) {
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  // El ganador anterior sale de la ruleta antes de la siguiente jugada
-  const remaining = () => entries.filter((e) => e.n !== winner?.n);
+  // Quien ya salió (eliminado o ganador) se quita antes de la siguiente jugada
+  const remaining = () => entries.filter((e) => e.n !== result?.entry.n);
 
   const generate = () => {
     if (entries.length && !window.confirm('¿Generar de nuevo? Se reinicia la ruleta actual.')) return;
@@ -155,35 +154,24 @@ export default function Raffle({ tickets }) {
         .filter(([, t]) => t.status === 'paid')
         .map(([n, t]) => ({ n: Number(n), name: t.name }))
     );
-    setWinner(null);
+    setResult(null);
   };
 
-  const eliminate = () => {
+  // out = true elimina al que salga; false lo declara ganador
+  const spin = (out) => {
     const pool = remaining();
-    const amount = Number(count);
-    if (!Number.isInteger(amount) || amount < 1 || amount >= pool.length) {
-      window.alert(`Puedes eliminar entre 1 y ${Math.max(pool.length - 1, 0)} participantes.`);
-      return;
-    }
-    if (!window.confirm(`¿Eliminar ${amount} participante(s) al azar?`)) return;
-    for (let i = 0; i < amount; i += 1) pool.splice(randomIndex(pool.length), 1);
-    setEntries(pool);
-    setWinner(null);
-  };
-
-  const spin = () => {
-    const pool = remaining();
-    if (!pool.length) return;
+    if (!pool.length || (out && pool.length < 2)) return;
     const index = randomIndex(pool.length);
     const target = 360 - ((index + 0.5) * 360) / pool.length;
     setEntries(pool);
-    setWinner(pool[index]);
+    setResult({ entry: pool[index], out });
     setSpinning(true);
-    setRotation((current) => current - (current % 360) + 360 * 8 + target);
+    setRotation((current) => current - (current % 360) + 360 * 10 + target);
     timer.current = setTimeout(() => setSpinning(false), SPIN_MS);
   };
 
   const total = entries.length;
+  const left = remaining().length;
 
   return (
     <section className="panel raffle">
@@ -193,18 +181,10 @@ export default function Raffle({ tickets }) {
         <button type="button" className="btn-ghost" disabled={spinning} onClick={generate}>
           Generar ruleta
         </button>
-        <input
-          type="number"
-          className="input raffle-count"
-          min="1"
-          value={count}
-          onChange={(e) => setCount(e.target.value)}
-          aria-label="Cantidad a eliminar"
-        />
-        <button type="button" className="btn-ghost" disabled={spinning || !total} onClick={eliminate}>
-          Eliminar participantes
+        <button type="button" className="btn-ghost" disabled={spinning || left < 2} onClick={() => spin(true)}>
+          Eliminar participante
         </button>
-        <button type="button" className="btn-primary" disabled={spinning || !total} onClick={spin}>
+        <button type="button" className="btn-primary" disabled={spinning || !left} onClick={() => spin(false)}>
           Girar ganador
         </button>
       </div>
@@ -217,21 +197,21 @@ export default function Raffle({ tickets }) {
           height={SIZE}
           style={{
             transform: `rotate(${rotation}deg)`,
-            transition: spinning ? `transform ${SPIN_MS}ms cubic-bezier(0.12, 0.8, 0.12, 1)` : 'none',
+            transition: spinning ? `transform ${SPIN_MS}ms cubic-bezier(0.15, 0.55, 0.1, 1)` : 'none',
           }}
         />
       </div>
 
-      {!spinning && winner && <Confetti key={winner.n} />}
+      {!spinning && result && !result.out && <Confetti key={result.entry.n} />}
 
       <p className="raffle-status" aria-live="polite">
         {spinning && 'Girando...'}
-        {!spinning && winner && (
-          <strong className="raffle-winner">
-            Ganador: #{winner.n} {winner.name}
+        {!spinning && result && (
+          <strong key={result.entry.n} className="raffle-winner">
+            {result.out ? 'Eliminado' : 'Ganador'}: #{result.entry.n} {result.entry.name}
           </strong>
         )}
-        {!spinning && !winner &&
+        {!spinning && !result &&
           (total ? `${total} participantes en la ruleta` : 'Genera la ruleta con los boletos pagados.')}
       </p>
     </section>

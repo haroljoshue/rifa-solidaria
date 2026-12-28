@@ -1344,14 +1344,6 @@ input {
   margin-top: 14px;
 }
 
-.raffle-controls .input {
-  width: 200px;
-}
-
-.raffle-controls .raffle-count {
-  width: 90px;
-}
-
 .raffle-controls .btn-primary {
   width: auto;
   padding: 10px 18px;
@@ -1369,6 +1361,7 @@ input {
 }
 
 .raffle-wheel canvas {
+  will-change: transform;
   display: block;
   width: 100%;
   height: auto;
@@ -1411,12 +1404,10 @@ input {
 @media (max-width: 600px) {
   .raffle-controls {
     display: grid;
-    grid-template-columns: 90px 1fr;
+    grid-template-columns: 1fr;
   }
 
-  .raffle-controls > :first-child,
-  .raffle-controls .btn-primary {
-    grid-column: 1 / -1;
+  .raffle-controls button {
     width: 100%;
     justify-content: center;
   }
