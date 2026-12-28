@@ -237,7 +237,7 @@ export default function Raffle({ tickets }) {
           disabled={spinning || (saved ? Boolean(result) : !left)}
           onClick={saved ? spinPresentation : () => spin(false)}
         >
-          {saved ? 'Girar (ya sorteado)' : 'Girar ganador'}
+          {saved ? 'Girar ganador' : 'Girar ganador'}
         </button>
       </div>
 
