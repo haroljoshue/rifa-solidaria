@@ -109,25 +109,24 @@ function parseTicketInput(input) {
   return nums;
 }
 
+function getViewFromUrl() {
+  const path = window.location.pathname.toLowerCase();
+  const hash = window.location.hash.toLowerCase();
+  if (path === '/envivo' || hash === '#envivo') return 'live';
+  return path === '/admin' || hash === '#admin' ? 'admin' : 'register';
+}
+
 export default function App() {
   const [tickets, setTickets] = useState({});
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [dbError, setDbError] = useState('');
 
-  // Two clean views: 'register' | 'admin' (admin accessed via /admin or /#admin)
-  const [activeView, setActiveView] = useState(() => {
-    const path = window.location.pathname.toLowerCase();
-    const hash = window.location.hash.toLowerCase();
-    return path === '/admin' || hash === '#admin' ? 'admin' : 'register';
-  });
+  // Vistas: 'register' | 'admin' (/admin o /#admin) | 'live' (/envivo, solo admin)
+  const [activeView, setActiveView] = useState(getViewFromUrl);
 
   useEffect(() => {
-    const syncRoute = () => {
-      const path = window.location.pathname.toLowerCase();
-      const hash = window.location.hash.toLowerCase();
-      setActiveView(path === '/admin' || hash === '#admin' ? 'admin' : 'register');
-    };
+    const syncRoute = () => setActiveView(getViewFromUrl());
     window.addEventListener('popstate', syncRoute);
     window.addEventListener('hashchange', syncRoute);
     return () => {
@@ -139,6 +138,11 @@ export default function App() {
   const goToPublic = () => {
     window.history.pushState({}, '', '/');
     setActiveView('register');
+  };
+
+  const goTo = (view, path) => {
+    window.history.pushState({}, '', path);
+    setActiveView(view);
   };
   const [showPrizesModal, setShowPrizesModal] = useState(false);
   const [showDateNotice, setShowDateNotice] = useState(() => {
@@ -1137,45 +1141,47 @@ export default function App() {
   return (
     <div>
       {/* Header */}
-      <header className="topbar">
-        <div className="topbar-inner">
-          <div className="brand">
-            <div>
-              <div className="brand-eyebrow">Por una nueva oportunidad</div>
-              <div className="brand-title">Rifa Solidaria</div>
-              <div className="brand-sub">Boleto ${TICKET_PRICE} · 300 números</div>
-            </div>
-          </div>
-
-          <div className="topbar-right">
-            <div className="header-stat-pill">
-              <span>Disponibles:</span>
-              <strong>
-                {stats.free}/{TOTAL_TICKETS}
-              </strong>
+      {!(activeView === 'live' && isAdminAuth) && (
+        <header className="topbar">
+          <div className="topbar-inner">
+            <div className="brand">
+              <div>
+                <div className="brand-eyebrow">Por una nueva oportunidad</div>
+                <div className="brand-title">Rifa Solidaria</div>
+                <div className="brand-sub">Boleto ${TICKET_PRICE} · 300 números</div>
+              </div>
             </div>
 
-            <button
-              type="button"
-              className="prizes-trigger"
-              onClick={() => setShowPrizesModal(true)}
-              title="Ver premios"
-            >
-              <Gift size={15} /> <span>Premios</span>
-            </button>
+            <div className="topbar-right">
+              <div className="header-stat-pill">
+                <span>Disponibles:</span>
+                <strong>
+                  {stats.free}/{TOTAL_TICKETS}
+                </strong>
+              </div>
 
-            {activeView === 'admin' && (
               <button
                 type="button"
                 className="prizes-trigger"
-                onClick={goToPublic}
+                onClick={() => setShowPrizesModal(true)}
+                title="Ver premios"
               >
-                <ArrowLeft size={15} /> <span>Volver al registro</span>
+                <Gift size={15} /> <span>Premios</span>
               </button>
-            )}
+
+              {activeView === 'admin' && (
+                <button
+                  type="button"
+                  className="prizes-trigger"
+                  onClick={goToPublic}
+                >
+                  <ArrowLeft size={15} /> <span>Volver al registro</span>
+                </button>
+              )}
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
+      )}
 
       <main className="container">
         {dbError && (
@@ -1678,11 +1684,17 @@ export default function App() {
               </form>
             </section>
           </div>
+        ) : activeView === 'live' ? (
+          /* VIEW 3: SORTEO EN VIVO (solo admin) */
+          <div className="live-page">
+            <button type="button" className="btn-ghost live-back" onClick={() => goTo('admin', '/admin')}>
+              <ArrowLeft size={14} /> Panel
+            </button>
+            <Raffle tickets={tickets} />
+          </div>
         ) : (
           /* VIEW 2: ADMIN DASHBOARD */
           <div>
-            <Raffle tickets={tickets} />
-
             <section className="stats-row">
               <div className="stat-box">
                 <div className="stat-label">Boletos Vendidos</div>
@@ -1758,6 +1770,9 @@ export default function App() {
                 </div>
 
                 <div className="admin-actions">
+                  <button type="button" className="btn-ghost" onClick={() => goTo('live', '/envivo')}>
+                    Sorteo en vivo
+                  </button>
                   <button type="button" className="btn-ghost" onClick={fetchTickets} title="Actualizar">
                     <RefreshCw size={14} />
                   </button>
@@ -1996,20 +2011,22 @@ export default function App() {
           </div>
         )}
 
-        <footer className="contact-footer">
-          <span>¿Dudas o comprobantes de pago? Contáctanos:</span>
-          <div className="contact-list">
-            {CONTACT_NUMBERS.map((num) => (
-              <a
-                key={num}
-                href={`tel:${num.replace(/\s+/g, '')}`}
-                className="contact-link"
-              >
-                <Phone size={13} /> {num}
-              </a>
-            ))}
-          </div>
-        </footer>
+        {activeView !== 'live' && (
+          <footer className="contact-footer">
+            <span>¿Dudas o comprobantes de pago? Contáctanos:</span>
+            <div className="contact-list">
+              {CONTACT_NUMBERS.map((num) => (
+                <a
+                  key={num}
+                  href={`tel:${num.replace(/\s+/g, '')}`}
+                  className="contact-link"
+                >
+                  <Phone size={13} /> {num}
+                </a>
+              ))}
+            </div>
+          </footer>
+        )}
       </main>
 
       {/* Mobile Bottom Feedback Toast */}

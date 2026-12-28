@@ -50,6 +50,86 @@ function randomIndex(length) {
   return crypto.getRandomValues(new Uint32Array(1))[0] % length;
 }
 
+// Explosión de confeti al salir el ganador
+function Confetti() {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const canvas = ref.current;
+    const ctx = canvas.getContext('2d');
+    const width = (canvas.width = window.innerWidth);
+    const height = (canvas.height = window.innerHeight);
+    const colors = ['#7a1329', '#f59e0b', '#ec4899', '#22c55e', '#3b82f6', '#fde047'];
+    const bursts = [
+      [0.5, 0.45, 0],
+      [0.2, 0.3, 500],
+      [0.8, 0.3, 900],
+      [0.35, 0.6, 1400],
+      [0.65, 0.6, 1800],
+    ];
+    let pieces = [];
+    let frame;
+    let last = performance.now();
+    const begin = last;
+
+    const explode = (x, y) => {
+      for (let i = 0; i < 110; i += 1) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 3 + Math.random() * 11;
+        pieces.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 4,
+          size: 5 + Math.random() * 7,
+          spin: Math.random() * Math.PI,
+          color: colors[i % colors.length],
+          round: i % 3 === 0,
+        });
+      }
+    };
+
+    const tick = (now) => {
+      const dt = Math.min((now - last) / 16.7, 3);
+      last = now;
+      while (bursts.length && now - begin >= bursts[0][2]) {
+        const [x, y] = bursts.shift();
+        explode(x * width, y * height);
+      }
+
+      ctx.clearRect(0, 0, width, height);
+      pieces = pieces.filter((p) => p.y < height + 20);
+      for (const p of pieces) {
+        p.vx *= 0.98 ** dt;
+        p.vy = p.vy * 0.98 ** dt + 0.25 * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.spin += 0.2 * dt;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.spin);
+        ctx.fillStyle = p.color;
+        if (p.round) {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillRect(-p.size / 2, -p.size / 4, p.size, (p.size / 2) * (1 + Math.abs(Math.cos(p.spin))));
+        }
+        ctx.restore();
+      }
+
+      if (pieces.length || bursts.length) frame = requestAnimationFrame(tick);
+    };
+
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  return <canvas ref={ref} className="confetti" aria-hidden="true" />;
+}
+
 export default function Raffle({ tickets }) {
   const [entries, setEntries] = useState([]);
   const [winner, setWinner] = useState(null);
@@ -141,6 +221,8 @@ export default function Raffle({ tickets }) {
           }}
         />
       </div>
+
+      {!spinning && winner && <Confetti key={winner.n} />}
 
       <p className="raffle-status" aria-live="polite">
         {spinning && 'Girando...'}
