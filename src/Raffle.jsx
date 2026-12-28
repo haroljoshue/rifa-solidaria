@@ -77,6 +77,20 @@ function Confetti({ emojis, confetti = false }) {
     let last = performance.now();
     const begin = last;
 
+    // Cada emoji se dibuja una sola vez; en cada cuadro solo se copia la imagen
+    const sprites = new Map(
+      emojis.map((emoji) => {
+        const sprite = document.createElement('canvas');
+        sprite.width = sprite.height = 96;
+        const sctx = sprite.getContext('2d');
+        sctx.font = '72px sans-serif';
+        sctx.textAlign = 'center';
+        sctx.textBaseline = 'middle';
+        sctx.fillText(emoji, 48, 52);
+        return [emoji, sprite];
+      })
+    );
+
     const explode = (x, y) => {
       for (let i = 0; i < (confetti ? 70 : 12); i += 1) {
         const angle = Math.random() * Math.PI * 2;
@@ -118,10 +132,8 @@ function Confetti({ emojis, confetti = false }) {
         ctx.fillStyle = p.color;
         if (p.emoji) {
           ctx.rotate(-p.spin + Math.sin(p.spin) * 0.4);
-          ctx.font = `${p.size * 2.8}px sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(p.emoji, 0, 0);
+          const side = p.size * 3.8;
+          ctx.drawImage(sprites.get(p.emoji), -side / 2, -side / 2, side, side);
         } else if (p.round) {
           ctx.beginPath();
           ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
@@ -176,7 +188,7 @@ export default function Raffle({ tickets }) {
     setEntries(pool);
     setResult({ entry: pool[index], out });
     setSpinning(true);
-    setRotation((current) => current - (current % 360) + 360 * 10 + target);
+    setRotation((current) => current - (current % 360) + 360 * 8 + target);
     timer.current = setTimeout(() => setSpinning(false), SPIN_MS);
   };
 
@@ -206,7 +218,9 @@ export default function Raffle({ tickets }) {
 
   return (
     <section className="panel raffle">
-      <h2 className="panel-title">Sorteo en vivo</h2>
+      <h2 className="panel-title">
+        {saved ? `${PRESENTED.prize}: premio ya sorteado` : 'Sorteo en vivo'}
+      </h2>
 
       <div className="raffle-controls">
         <button type="button" className="btn-ghost" disabled={spinning || Boolean(saved)} onClick={generate}>
@@ -222,20 +236,13 @@ export default function Raffle({ tickets }) {
 
       <div className="raffle-wheel">
         <div className="raffle-pointer" />
-        {saved && (
-          <div className="present-label">
-            {PRESENTED.prize} ya sorteada
-            <br />
-            Presentación del ganador
-          </div>
-        )}
         <canvas
           ref={canvasRef}
           width={SIZE}
           height={SIZE}
           style={{
             transform: `rotate(${rotation}deg)`,
-            transition: spinning ? `transform ${SPIN_MS}ms cubic-bezier(0.15, 0.55, 0.1, 1)` : 'none',
+            transition: spinning ? `transform ${SPIN_MS}ms cubic-bezier(0.3, 0.05, 0.08, 1)` : 'none',
           }}
         />
       </div>
