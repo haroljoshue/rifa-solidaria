@@ -53,7 +53,7 @@ function randomIndex(length) {
 const WIN_EMOJIS = ['🎉', '🥳', '🏆', '🎊', '❤️', '👏'];
 const OUT_EMOJIS = ['😢', '👋', '💔', '😅', '🙈'];
 // Premio ya sorteado antes del en vivo: solo se presenta
-const PRESENTED = { prize: 'Licuadora Oster', n: 215, name: 'Daniel Chala' };
+const PRESENTED = { n: 215, name: 'Daniel Chala' };
 
 // Explosión de emojis (y confeti para el ganador)
 function Confetti({ emojis, confetti = false }) {
@@ -218,9 +218,7 @@ export default function Raffle({ tickets }) {
 
   return (
     <section className="panel raffle">
-      <h2 className="panel-title">
-        {saved ? `${PRESENTED.prize}: premio ya sorteado` : 'Sorteo en vivo'}
-      </h2>
+      <h2 className="panel-title">Sorteo en vivo</h2>
 
       <div className="raffle-controls">
         <button type="button" className="btn-ghost" disabled={spinning || Boolean(saved)} onClick={generate}>
@@ -259,7 +257,7 @@ export default function Raffle({ tickets }) {
         {spinning && 'Girando...'}
         {!spinning && result && (
           <strong key={result.entry.n} className="raffle-winner">
-            {result.out ? 'Eliminado' : saved ? 'Ganador (ya sorteado)' : 'Ganador'}: #{result.entry.n} {result.entry.name}
+            {result.out ? 'Eliminado' : saved ? 'Ganador ' : 'Ganador'}: #{result.entry.n} {result.entry.name}
           </strong>
         )}
         {!spinning && !result &&
