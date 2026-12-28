@@ -203,8 +203,12 @@ export default function Raffle({ tickets }) {
     setSaved({ entries, result });
     const { n, name } = PRESENTED;
     const pool = [...paidEntries().filter((e) => e.n !== n), { n, name }].sort((a, b) => a.n - b.n);
-    spinTo(pool, pool.findIndex((e) => e.n === n), false);
+    setEntries(pool);
+    setResult(null);
   };
+
+  const spinPresentation = () =>
+    spinTo(entries, entries.findIndex((e) => e.n === PRESENTED.n), false);
 
   // out = true elimina al que salga; false lo declara ganador
   const spin = (out) => {
@@ -227,8 +231,13 @@ export default function Raffle({ tickets }) {
         <button type="button" className="btn-ghost" disabled={spinning || Boolean(saved) || left < 2} onClick={() => spin(true)}>
           Eliminar participante
         </button>
-        <button type="button" className="btn-primary" disabled={spinning || Boolean(saved) || !left} onClick={() => spin(false)}>
-          Girar ganador
+        <button
+          type="button"
+          className="btn-primary"
+          disabled={spinning || (saved ? Boolean(result) : !left)}
+          onClick={saved ? spinPresentation : () => spin(false)}
+        >
+          {saved ? 'Girar (ya sorteado)' : 'Girar ganador'}
         </button>
       </div>
 
