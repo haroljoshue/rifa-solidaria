@@ -25,6 +25,7 @@ import {
   Share2,
 } from 'lucide-react';
 import { supabase } from './supabaseClient';
+import Raffle from './Raffle';
 
 const TOTAL_TICKETS = 300;
 const TICKET_PRICE = 3;
@@ -1680,6 +1681,8 @@ export default function App() {
         ) : (
           /* VIEW 2: ADMIN DASHBOARD */
           <div>
+            <Raffle tickets={tickets} />
+
             <section className="stats-row">
               <div className="stat-box">
                 <div className="stat-label">Boletos Vendidos</div>

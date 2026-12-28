@@ -1329,3 +1329,68 @@ input {
     bottom: 76px;
   }
 }
+
+/* Sorteo en vivo */
+.raffle {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.raffle-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.raffle-controls .input {
+  width: 200px;
+}
+
+.raffle-controls .raffle-count {
+  width: 90px;
+}
+
+.raffle-controls .btn-primary {
+  width: auto;
+  padding: 10px 18px;
+}
+
+.raffle-controls button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.raffle-wheel {
+  position: relative;
+  width: min(100%, 560px);
+  margin: 20px auto 0;
+}
+
+.raffle-wheel canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.raffle-pointer {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 14px solid transparent;
+  border-right: 14px solid transparent;
+  border-top: 30px solid var(--warning);
+  z-index: 1;
+}
+
+.raffle-status {
+  margin-top: 16px;
+  color: var(--text-muted);
+}
+
+.raffle-winner {
+  font-size: 1.5rem;
+  color: var(--accent);
+}
